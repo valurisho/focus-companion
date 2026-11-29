@@ -343,8 +343,31 @@ button:focus-visible {
   background: var(--olive);
 }
 
-.study-window.room-wall { background-image: var(--wall-texture); }
-.study-window.room-wall.night-mode { background-image: var(--wall-texture-night); }
+/* Main page wall. The night wall is a separate layer that fades over the day wall, so the
+   colour and the specks change together (swapping the texture directly flashed bright
+   daytime specks over the dark wall for a moment). */
+.study-window.room-wall,
+.study-window.room-wall.night-mode {
+  background-color: var(--wall);
+  background-image: var(--wall-texture);
+  isolation: isolate;
+  transition: color .28s ease;
+}
+
+.study-window.room-wall::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background-color: #2b2a27;
+  background-image: var(--wall-texture-night);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .28s ease;
+}
+
+.study-window.room-wall.night-mode::before { opacity: 1; }
 
 .focus-content {
   display: flex;
@@ -433,9 +456,10 @@ button:focus-visible {
 }
 
 /* The room: transparent wall (the page's plaster shows through), skirting, green tile floor, rug, lamp */
+/* Sits above the footer (z-index 1) so the lamp's light can spill over it instead of being cut off */
 .scene-frame {
   position: relative;
-  z-index: 0;
+  z-index: 2;
   flex: 0 1 auto;
   width: calc(100% + 52px);
   min-height: 150px;
@@ -2176,9 +2200,9 @@ body.desktop-pet-window {
 .app-shell.onboarding-shell .onboarding-input:focus,
 .app-shell.onboarding-shell .onboarding-select:focus { outline: 2px solid var(--chartreuse); outline-offset: 2px; }
 
-.app-shell.onboarding-shell 
 /* Profile dialog: opened from the Profile button in the footer */
-.profile-button { display: inline-flex; align-items: center; gap: 6px; }
+.profile-button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.profile-button svg { flex: 0 0 auto; }
 .profile-card { margin-top: 14px; }
 .profile-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .profile-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1.5px solid var(--line-strong); border-radius: var(--hand-radius); background: rgb(255 255 255 / 22%); }

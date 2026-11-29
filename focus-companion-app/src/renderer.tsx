@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import { supabase } from './utils/supabase'
 import { Tour, type TourStep } from './tour'
-import { BUDDY_NAME_MAX_LENGTH, BuddyAvatar, OnboardingFlow, type BuddyLook, type UserProfile } from './onboarding'
+import { BUDDY_NAME_MAX_LENGTH, BuddyAvatar, DEFAULT_BUDDY_LOOK, OnboardingFlow, type BuddyLook, type UserProfile } from './onboarding'
 import topHatArtwork from '../assets/accessories/top-hat.svg'
 import starlightWizardHatArtwork from '../assets/accessories/starlight-wizard-hat.svg'
 import cloudHatArtwork from '../assets/accessories/cloud-hat.svg'
@@ -264,7 +264,14 @@ function TimerPopup() {
             {statusLabel}
           </span>
           <div className="timer-popup-time" role="timer" aria-label={`${formatTime(timer.remainingSeconds, timer.durationMinutes, timer.status !== 'ready')} remaining`}>
-            {formatTime(timer.remainingSeconds, timer.durationMinutes, timer.status !== 'ready')}
+            {formatTime(timer.remainingSeconds, timer.durationMinutes, timer.status !== 'ready')
+              .split(':')
+              .map((part, index) => (
+                <span key={index}>
+                  {index > 0 && <span className="timer-popup-colon" aria-hidden="true">:</span>}
+                  {part}
+                </span>
+              ))}
           </div>
           <button className="timer-popup-quit-app" onClick={() => { void window.focusCompanion.quitApp() }}>
             Quit Tomo's Nook
@@ -278,7 +285,7 @@ function TimerPopup() {
 function DesktopPet() {
   const [appearance, setAppearance] = useState<DesktopPetAppearance>({
     buddyName: 'Tomo',
-    look: 'blob',
+    look: DEFAULT_BUDDY_LOOK,
     accessory: null,
   })
   const [hovered, setHovered] = useState(false)
@@ -611,7 +618,8 @@ function App() {
   const maxFocusAudioContext = useRef<AudioContext | null>(null)
   const maxFocusSoundEnabledRef = useRef(maxFocusSoundEnabled)
   const [authEmail, setAuthEmail] = useState('')
-  const [buddyLook, setBuddyLook] = useState<BuddyLook>('blob')
+  // Every account shows the one main buddy, whatever look it saved before the picker was removed
+  const buddyLook: BuddyLook = DEFAULT_BUDDY_LOOK
   const [profileMessage, setProfileMessage] = useState('')
   const [closetAccessories, setClosetAccessories] = useState<ClosetAccessory[]>([])
   const [ownedAccessories, setOwnedAccessories] = useState<OwnedAccessory[]>([])
@@ -639,7 +647,6 @@ function App() {
     setAuthEmail(email)
     setBuddyName(nextProfile.buddy_name)
     setDraftBuddyName(nextProfile.buddy_name)
-    setBuddyLook(nextProfile.buddy_look)
     setProfileMessage('')
     setOwnedAccessories([])
     setClosetAccessories([])
@@ -1042,7 +1049,7 @@ function App() {
   useEffect(() => {
     void window.focusCompanion.setDesktopPetAppearance({
       buddyName: profile ? buddyName : 'Tomo',
-      look: profile ? buddyLook : 'blob',
+      look: buddyLook,
       accessory: profile && equippedAccessory
         ? { name: equippedAccessory.name, icon: equippedAccessory.icon || '✦', slot: equippedAccessory.slot }
         : null,

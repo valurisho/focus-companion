@@ -20,7 +20,8 @@ type Page = "loading" | "welcome" | "buddy" | "auth" | "settings";
 type AuthMode = "sign-up" | "sign-in";
 
 const profileSelect = "id, username, buddy_name, buddy_look, session_minutes";
-const allowedLooks: BuddyLook[] = ["blob", "cat", "owl"];
+/** There is one buddy (the plain "blob" drawing). The look picker is gone, and older cat/owl accounts show this buddy too. */
+export const DEFAULT_BUDDY_LOOK: BuddyLook = "blob";
 
 function messageFromError(error: unknown) {
   if (error instanceof Error) return error.message;
@@ -61,9 +62,6 @@ async function getOrCreateProfile(user: User): Promise<UserProfile> {
   if (data) return data as UserProfile;
 
   const metadata = user.user_metadata ?? {};
-  const look = allowedLooks.includes(metadata.buddy_look)
-    ? (metadata.buddy_look as BuddyLook)
-    : "blob";
   const requestedName =
     typeof metadata.buddy_name === "string" ? metadata.buddy_name.trim() : "";
   const { data: created, error: createError } = await supabase
@@ -71,7 +69,7 @@ async function getOrCreateProfile(user: User): Promise<UserProfile> {
     .insert({
       id: user.id,
       buddy_name: requestedName.slice(0, BUDDY_NAME_MAX_LENGTH) || "Tomo",
-      buddy_look: look,
+      buddy_look: DEFAULT_BUDDY_LOOK,
       session_minutes: 20,
     })
     .select(profileSelect)
@@ -248,7 +246,7 @@ export function OnboardingFlow({
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [buddyName, setBuddyName] = useState("Tomo");
-  const [buddyLook, setBuddyLook] = useState<BuddyLook>("blob");
+  const buddyLook = DEFAULT_BUDDY_LOOK;
   const [username, setUsername] = useState("");
   const [sessionMinutes, setSessionMinutes] = useState(20);
   const [draftSessionHours, setDraftSessionHours] = useState(0);
@@ -267,20 +265,12 @@ export function OnboardingFlow({
       const metadata = user.user_metadata ?? {};
       const metadataBuddyName =
         typeof metadata.buddy_name === "string" ? metadata.buddy_name.trim() : "";
-      const metadataBuddyLook = allowedLooks.includes(metadata.buddy_look)
-        ? (metadata.buddy_look as BuddyLook)
-        : null;
       const restoredBuddyName =
         !profile.username && profile.buddy_name === "Tomo" && metadataBuddyName
           ? metadataBuddyName
           : profile.buddy_name;
-      const restoredBuddyLook =
-        !profile.username && profile.buddy_look === "blob" && metadataBuddyLook
-          ? metadataBuddyLook
-          : profile.buddy_look;
       // Restore saved buddy details before the setup form can write them back.
       setBuddyName(restoredBuddyName?.trim() || "Tomo");
-      setBuddyLook(restoredBuddyLook);
       setUsername(profile.username ?? "");
       setSessionMinutes(profile.session_minutes);
       setDraftSessionHours(Math.floor(profile.session_minutes / 60));
@@ -506,35 +496,13 @@ export function OnboardingFlow({
               <StepMarker step={1} />
               <h1>Meet your study buddy</h1>
               <p className="onboarding-copy">
-                Choose a look and give your companion a name.
+                Give your buddy a name.
               </p>
 
-              <label className="onboarding-label">
-                Choose a look <span>(optional)</span>
-              </label>
-              <div
-                className="buddy-look-options"
-                role="group"
-                aria-label="Choose your buddy's look"
-              >
-                {allowedLooks.map((look) => (
-                  <button
-                    key={look}
-                    type="button"
-                    className={`buddy-look-option ${buddyLook === look ? "selected" : ""}`}
-                    aria-pressed={buddyLook === look}
-                    onClick={() => setBuddyLook(look)}
-                  >
-                    <BuddyAvatar look={look} className="look-avatar" />
-                    <span>
-                      {look[0].toUpperCase() + look.slice(1)}
-                    </span>
-                  </button>
-                ))}
-              </div>
+              <BuddyAvatar look={DEFAULT_BUDDY_LOOK} className="buddy-name-avatar" />
 
               <label className="onboarding-label" htmlFor="buddy-name">
-                Buddy name
+                Name
               </label>
               <input
                 id="buddy-name"

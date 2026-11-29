@@ -192,6 +192,8 @@ button:focus-visible {
 }
 
 .timer-popup-status {
+  position: relative;
+  top: -10px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -221,6 +223,11 @@ button:focus-visible {
   font-weight: 800;
   letter-spacing: -.075em;
   line-height: 1.1;
+}
+
+/* A little air on each side of the colon so the digits don't crowd it */
+.timer-popup-colon {
+  margin: 0 .12em;
 }
 
 .app-shell {
@@ -1598,24 +1605,6 @@ body.desktop-pet-window {
 .onboarding-step-label { margin-left: 4px; font-size: 10px; }
 .onboarding-label { display: block; margin: 12px 0 5px; color: var(--fig); font-size: 11px; font-weight: 750; }
 .onboarding-label span { color: var(--muted); font-weight: 500; }
-.buddy-look-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 7px 0 14px; }
-.buddy-look-option {
-  display: flex;
-  min-height: 75px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  border: 1px solid transparent;
-  border-radius: 11px;
-  background: var(--cream);
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.buddy-look-option.selected { border-color: var(--palette-amber); background: #efe8c6; box-shadow: 0 0 0 2px rgb(191 176 101 / 35%); }
-.look-avatar { width: 40px; height: 40px; }
 .onboarding-input, .onboarding-select {
   width: 100%;
   min-height: 39px;
@@ -2197,8 +2186,7 @@ body.desktop-pet-window {
 .app-shell.onboarding-shell .onboarding-input:focus,
 .app-shell.onboarding-shell .onboarding-select:focus { outline: 2px solid var(--chartreuse); outline-offset: 2px; }
 
-.app-shell.onboarding-shell .buddy-look-option { border-radius: 14px; }
-
+.app-shell.onboarding-shell 
 /* Profile dialog: opened from the Profile button in the footer */
 .profile-button { display: inline-flex; align-items: center; gap: 6px; }
 .profile-card { margin-top: 14px; }
@@ -2251,4 +2239,12 @@ body.desktop-pet-window {
 .tour-next { min-height: 30px; padding: 0 14px; border: 0; border-radius: var(--hand-radius); background: var(--oxblood); color: var(--cream); cursor: pointer; font-size: 12.5px; font-weight: 750; }
 @media (prefers-reduced-motion: reduce) {
   .tour-ring, .tour-arrow-path, .tour-note { transition: none; animation: none; }
+}
+
+/* The buddy step shows the buddy above the name field */
+.buddy-name-avatar {
+  display: block;
+  width: 84px;
+  height: 84px;
+  margin: 4px auto 10px;
 }

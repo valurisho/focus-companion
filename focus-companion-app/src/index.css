@@ -2252,8 +2252,14 @@ body.desktop-pet-window {
 .profile-card { margin-top: 14px; }
 .profile-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .profile-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1.5px solid var(--line-strong); border-radius: var(--hand-radius); background: rgb(255 255 255 / 22%); }
-.profile-stat strong { font-size: 20px; font-weight: 800; }
-.profile-stat span { color: var(--muted); font-size: 11px; }
+.profile-stat strong { font-size: 28px; font-weight: 800; line-height: 1.1; }
+.profile-stat span { color: var(--muted); font-size: 13px; }
+
+/* Profile: bigger name, email and row labels; the row links stay small so they read as links */
+.profile-card .closet-buddy-copy strong { font-size: 17px; }
+.profile-card .closet-buddy-copy span { font-size: 13px; }
+.profile-row .settings-row-title { font-size: 15px; }
+.profile-link { font-size: 13px; font-weight: 650; }
 .profile-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
 
 /* First-run tour: dotted ring + dotted arrow + a little note, one control at a time */

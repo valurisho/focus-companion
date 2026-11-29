@@ -1543,13 +1543,13 @@ function App() {
                     <span>accessories earned</span>
                   </div>
                 </div>
-                <div className="settings-row">
+                <div className="settings-row profile-row">
                   <span className="settings-row-title">Closet</span>
-                  <button className="text-button" onClick={() => { setClosetPage('grid'); setModal('closet') }}>Open closet ›</button>
+                  <button className="text-button profile-link" onClick={() => { setClosetPage('grid'); setModal('closet') }}>Open closet ›</button>
                 </div>
-                <div className="settings-row">
+                <div className="settings-row profile-row">
                   <span className="settings-row-title">New here?</span>
-                  <button className="text-button" onClick={() => { setModal(null); setTourOpen(true) }}>Show me around ›</button>
+                  <button className="text-button profile-link" onClick={() => { setModal(null); setTourOpen(true) }}>Show me around ›</button>
                 </div>
                 {profileMessage && <p className="profile-message" role="status">{profileMessage}</p>}
                 <div className="profile-actions">

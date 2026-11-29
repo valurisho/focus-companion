@@ -1095,7 +1095,6 @@ function App() {
         ...owned,
         is_equipped: accessoryId !== null && owned.accessory_id === accessoryId,
       })))
-      setProfileMessage(accessoryId ? `${buddyName} is wearing that accessory.` : 'Accessory removed.')
     }
     setIsEquippingAccessory(false)
   }

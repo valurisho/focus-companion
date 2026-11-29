@@ -31,22 +31,38 @@ function messageFromError(error: unknown) {
   return "Something went wrong. Please try again.";
 }
 
-function friendlyError(error: unknown) {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "23505"
-  ) {
-    return "That username is already taken. Please choose another.";
-  }
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "23514"
-  ) {
-    return "Please use 3–20 letters, numbers, or underscores for your username.";
+function friendlyError(error: unknown): string {
+  if (typeof error === "object" && error !== null) {
+    if ("code" in error && error.code === "23505") {
+      return "That username is already taken. Please choose another.";
+    }
+    if ("code" in error && error.code === "23514") {
+      return "Please use 3–20 letters, numbers, or underscores for your username.";
+    }
+    if ("message" in error && typeof error.message === "string") {
+      const msg = (error.message as string).toLowerCase();
+      if (msg.includes("invalid login credentials") || msg.includes("invalid credentials")) {
+        return "Incorrect email or password.";
+      }
+      if (msg.includes("email not confirmed")) {
+        return "Please confirm your email before logging in. Check your inbox for the confirmation link.";
+      }
+      if (msg.includes("user already registered") || msg.includes("email already in use") || msg.includes("already been registered")) {
+        return "An account with that email already exists. Try logging in instead.";
+      }
+      if (msg.includes("password should be at least") || msg.includes("password must be at least")) {
+        return "Your password must be at least 6 characters.";
+      }
+      if (msg.includes("unable to validate email") || msg.includes("invalid email") || msg.includes("email address is invalid")) {
+        return "Please enter a valid email address.";
+      }
+      if (msg.includes("too many requests") || msg.includes("for security purposes, you can only request this") || msg.includes("rate limit")) {
+        return "Too many attempts. Please wait a moment and try again.";
+      }
+      if (msg.includes("signup is disabled") || msg.includes("signups not allowed")) {
+        return "New accounts are currently unavailable. Please try again later.";
+      }
+    }
   }
   return messageFromError(error);
 }
@@ -256,6 +272,9 @@ export function OnboardingFlow({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [confirmPasswordTouched, setConfirmPasswordTouched] = useState(false);
 
   const acceptUser = useCallback(
     async (user: User, fromRestore = false) => {
@@ -386,7 +405,7 @@ export function OnboardingFlow({
 
     if (!userId) {
       setErrorMessage("Please log in again to finish setting up your profile.");
-      setPage("auth");
+      navigatePage("auth");
       setAuthMode("sign-in");
       return;
     }
@@ -427,6 +446,13 @@ export function OnboardingFlow({
       setIsSubmitting(false);
     }
   };
+
+  function navigatePage(nextPage: Page) {
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+    setConfirmPasswordTouched(false);
+    setPage(nextPage);
+  }
 
   if (page === "loading") {
     return (
@@ -469,7 +495,7 @@ export function OnboardingFlow({
                 className="onboarding-primary"
                 onClick={() => {
                   setErrorMessage("");
-                  setPage("buddy");
+                  navigatePage("buddy");
                   setAuthMode("sign-up");
                 }}
               >
@@ -482,7 +508,7 @@ export function OnboardingFlow({
                     setErrorMessage("");
                     setStatusMessage("");
                     setAuthMode("sign-in");
-                    setPage("auth");
+                    navigatePage("auth");
                   }}
                 >
                   Log in
@@ -529,7 +555,7 @@ export function OnboardingFlow({
               <div className="onboarding-actions">
                 <button
                   className="onboarding-secondary"
-                  onClick={() => setPage("welcome")}
+                  onClick={() => navigatePage("welcome")}
                 >
                   Back
                 </button>
@@ -538,7 +564,7 @@ export function OnboardingFlow({
                   disabled={!buddyName.trim()}
                   onClick={() => {
                     setErrorMessage("");
-                    setPage("auth");
+                    navigatePage("auth");
                   }}
                 >
                   Continue
@@ -565,79 +591,131 @@ export function OnboardingFlow({
               </p>
 
               <form className="onboarding-form" onSubmit={submitAuthentication}>
-                <label className="onboarding-label" htmlFor="account-email">
-                  Email
-                </label>
-                <input
-                  id="account-email"
-                  className="onboarding-input"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                />
-                <label className="onboarding-label" htmlFor="account-password">
-                  Password
-                </label>
-                <input
-                  id="account-password"
-                  className="onboarding-input"
-                  type="password"
-                  autoComplete={
-                    authMode === "sign-up" ? "new-password" : "current-password"
-                  }
-                  minLength={6}
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="At least 6 characters"
-                />
-                {authMode === "sign-up" && (
-                  <>
-                    <label
-                      className="onboarding-label"
-                      htmlFor="confirm-password"
-                    >
-                      Confirm password
-                    </label>
+                  <label className="onboarding-label" htmlFor="account-email">
+                    Email
+                  </label>
+                  <input
+                    id="account-email"
+                    className="onboarding-input"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@example.com"
+                  />
+                  <label className="onboarding-label" htmlFor="account-password">
+                    Password
+                  </label>
+                  <div className="password-wrapper">
                     <input
-                      id="confirm-password"
+                      id="account-password"
                       className="onboarding-input"
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                      value={confirmPassword}
-                      onChange={(event) =>
-                        setConfirmPassword(event.target.value)
+                      type={showPassword ? "text" : "password"}
+                      autoComplete={
+                        authMode === "sign-up" ? "new-password" : "current-password"
                       }
-                      placeholder="Enter your password again"
+                      minLength={6}
+                      required
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      placeholder="At least 6 characters"
                     />
-                  </>
-                )}
-                {errorMessage && (
-                  <p className="form-message error" role="alert">
-                    {errorMessage}
-                  </p>
-                )}
-                {statusMessage && (
-                  <p className="form-message success" role="status">
-                    {statusMessage}
-                  </p>
-                )}
-                <button
-                  className="onboarding-primary full-width"
-                  type="submit"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting
-                    ? "Please wait…"
-                    : authMode === "sign-up"
-                      ? "Create account & continue"
-                      : "Log in & continue"}
-                </button>
-              </form>
+                    <button
+                      type="button"
+                      className="password-toggle"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      onClick={() => setShowPassword((v) => !v)}
+                    >
+                      {showPassword ? (
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path d="M2 2l12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                          <path d="M6.5 4.5C7 4.2 7.5 4 8 4c3.5 0 6 4 6 4s-.8 1.6-2.3 2.8M4.1 5.6C2.6 6.8 2 8 2 8s2.5 4 6 4c.7 0 1.4-.2 2-.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                        </svg>
+                      ) : (
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path d="M2 8s2.5-4 6-4 6 4 6 4-2.5 4-6 4-6-4-6-4z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
+                          <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.5"/>
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                  {authMode === "sign-up" && password.length > 0 && (
+                    <ul className="pw-requirements" aria-label="Password requirements">
+                      <li className={`pw-requirement ${password.length >= 6 ? "met" : "unmet"}`}>
+                        <span aria-hidden="true">{password.length >= 6 ? "✓" : "○"}</span>
+                        At least 6 characters
+                      </li>
+                    </ul>
+                  )}
+                  {authMode === "sign-up" && (
+                    <>
+                      <label
+                        className="onboarding-label"
+                        htmlFor="confirm-password"
+                      >
+                        Confirm password
+                      </label>
+                      <div className="password-wrapper">
+                        <input
+                          id="confirm-password"
+                          className="onboarding-input"
+                          type={showConfirmPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          required
+                          value={confirmPassword}
+                          onChange={(event) =>
+                            setConfirmPassword(event.target.value)
+                          }
+                          onBlur={() => setConfirmPasswordTouched(true)}
+                          placeholder="Enter your password again"
+                        />
+                        <button
+                          type="button"
+                          className="password-toggle"
+                          aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                          onClick={() => setShowConfirmPassword((v) => !v)}
+                        >
+                          {showConfirmPassword ? (
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                              <path d="M2 2l12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                              <path d="M6.5 4.5C7 4.2 7.5 4 8 4c3.5 0 6 4 6 4s-.8 1.6-2.3 2.8M4.1 5.6C2.6 6.8 2 8 2 8s2.5 4 6 4c.7 0 1.4-.2 2-.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                            </svg>
+                          ) : (
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                              <path d="M2 8s2.5-4 6-4 6 4 6 4-2.5 4-6 4-6-4-6-4z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
+                              <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.5"/>
+                            </svg>
+                          )}
+                        </button>
+                      </div>
+                      {confirmPasswordTouched && confirmPassword.length > 0 && password !== confirmPassword && (
+                        <p className="field-hint field-hint-error" role="alert">Passwords do not match.</p>
+                      )}
+                    </>
+                  )}
+                  {errorMessage && (
+                    <p className="form-message error" role="alert">
+                      {errorMessage}
+                    </p>
+                  )}
+                  {statusMessage && (
+                    <p className="form-message success" role="status">
+                      {statusMessage}
+                    </p>
+                  )}
+                  <button
+                    className="onboarding-primary full-width"
+                    type="submit"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting
+                      ? "Please wait…"
+                      : authMode === "sign-up"
+                        ? "Create account & continue"
+                        : "Log in & continue"}
+                  </button>
+                </form>
 
               <p className="onboarding-switch">
                 {authMode === "sign-up"
@@ -647,6 +725,9 @@ export function OnboardingFlow({
                   onClick={() => {
                     setErrorMessage("");
                     setStatusMessage("");
+                    setShowPassword(false);
+                    setShowConfirmPassword(false);
+                    setConfirmPasswordTouched(false);
                     setAuthMode(authMode === "sign-up" ? "sign-in" : "sign-up");
                   }}
                 >
@@ -658,7 +739,7 @@ export function OnboardingFlow({
                   className="onboarding-secondary"
                   onClick={() => {
                     setErrorMessage("");
-                    setPage(authMode === "sign-up" ? "buddy" : "welcome");
+                    navigatePage(authMode === "sign-up" ? "buddy" : "welcome");
                   }}
                 >
                   Back
@@ -745,7 +826,7 @@ export function OnboardingFlow({
                     type="button"
                     onClick={() => {
                       setErrorMessage("");
-                      setPage("buddy");
+                      navigatePage("buddy");
                     }}
                   >
                     Back

@@ -8,6 +8,14 @@ import topHatArtwork from '../assets/accessories/top-hat.svg'
 import starlightWizardHatArtwork from '../assets/accessories/starlight-wizard-hat.svg'
 import cloudHatArtwork from '../assets/accessories/cloud-hat.svg'
 
+// Single source of truth for hat artwork used in try-on and Desktop Buddy overlays.
+// The main scene uses AccessoryDecoration (SVG <image> with hardcoded scene coordinates).
+const HAT_ARTWORK: Record<string, { src: string; tryOnClass: string }> = {
+  top_hat: { src: topHatArtwork, tryOnClass: 'top-hat-art' },
+  starlight_wizard_hat: { src: starlightWizardHatArtwork, tryOnClass: 'wizard-hat-art' },
+  cloud_hat: { src: cloudHatArtwork, tryOnClass: 'cloud-hat-art' },
+}
+
 // Max Focus consent and on/off are saved per account. Older builds saved them once for the
 // whole Mac; carry that over the first time an account signs in on this build.
 function readMaxFocusEnabled(profileId: string): boolean {
@@ -344,11 +352,18 @@ function DesktopPet() {
       </button>
       <div className="desktop-pet-avatar" role="img" aria-label={appearance.buddyName}>
         <BuddyAvatar look={appearance.look} className="desktop-pet-avatar-img" />
-        {appearance.accessory && (
+        {appearance.accessory && appearance.accessory.slot === 'hat' && HAT_ARTWORK[appearance.accessory.id] ? (
+          <img
+            className={`desktop-pet-hat-art desktop-pet-hat-${appearance.accessory.id.replace(/_/g, '-')}`}
+            src={HAT_ARTWORK[appearance.accessory.id].src}
+            alt=""
+            aria-hidden="true"
+          />
+        ) : appearance.accessory ? (
           <span className="desktop-pet-accessory-icon" aria-hidden="true">
             {appearance.accessory.icon}
           </span>
-        )}
+        ) : null}
       </div>
     </main>
   )
@@ -1051,18 +1066,16 @@ function App() {
       buddyName: profile ? buddyName : 'Tomo',
       look: buddyLook,
       accessory: profile && equippedAccessory
-        ? { name: equippedAccessory.name, icon: equippedAccessory.icon || '✦', slot: equippedAccessory.slot }
+        ? { id: equippedAccessory.id, name: equippedAccessory.name, icon: equippedAccessory.icon || '✦', slot: equippedAccessory.slot }
         : null,
     })
   }, [profile?.id, buddyName, buddyLook, equippedAccessory?.id])
 
   const selectedTryOnIndex = Math.max(0, earnedAccessories.findIndex((accessory) => accessory.id === selectedAccessoryId))
   const selectedTryOnAccessory = earnedAccessories[selectedTryOnIndex]
-  const selectedTryOnHatArtwork = selectedTryOnAccessory?.id === 'starlight_wizard_hat'
-    ? { src: starlightWizardHatArtwork, className: 'wizard-hat-art' }
-    : selectedTryOnAccessory?.id === 'cloud_hat'
-      ? { src: cloudHatArtwork, className: 'cloud-hat-art' }
-      : null
+  const selectedTryOnHatArtwork = selectedTryOnAccessory?.slot === 'hat' && selectedTryOnAccessory.id
+    ? (HAT_ARTWORK[selectedTryOnAccessory.id] ?? null)
+    : null
 
   const equipAccessory = async (accessoryId: string | null) => {
     setIsEquippingAccessory(true)
@@ -1617,7 +1630,7 @@ function App() {
                         <div className="try-on-buddy">
                           <BuddyAvatar look={buddyLook} className="try-on-avatar" />
                           {selectedTryOnHatArtwork ? (
-                            <img className={`try-on-hat-art ${selectedTryOnHatArtwork.className}`} src={selectedTryOnHatArtwork.src} alt="" />
+                            <img className={`try-on-hat-art ${selectedTryOnHatArtwork.tryOnClass}`} src={selectedTryOnHatArtwork.src} alt="" />
                           ) : (
                             <span className="try-on-icon">{selectedTryOnAccessory.icon || '✦'}</span>
                           )}

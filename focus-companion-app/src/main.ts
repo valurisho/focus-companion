@@ -396,6 +396,7 @@ function registerTimerIpc() {
     const look = ['blob', 'cat', 'owl'].includes(String(appearance.look)) ? appearance.look as DesktopPetAppearance['look'] : 'blob';
     const accessory = appearance.accessory && typeof appearance.accessory === 'object'
       ? {
+          id: String(appearance.accessory.id ?? '').slice(0, 60),
           name: String(appearance.accessory.name ?? '').slice(0, 60),
           icon: String(appearance.accessory.icon ?? '✦').slice(0, 8),
           slot: String(appearance.accessory.slot ?? 'other').slice(0, 24),

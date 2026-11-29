@@ -1524,6 +1524,19 @@ body.desktop-pet-window {
   user-select: none;
 }
 
+/* Hat artwork overlaid on the Desktop Buddy (avatar 110px square, head top ≈ 37px from avatar top) */
+.desktop-pet-hat-art {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+.desktop-pet-hat-top-hat { top: -6px; width: 54px; }
+.desktop-pet-hat-starlight-wizard-hat { top: -12px; width: 31px; }
+.desktop-pet-hat-cloud-hat { top: 4px; width: 60px; }
+
 .desktop-pet-hide:focus-visible {
   outline: 2px solid var(--chambray);
   outline-offset: 2px;
@@ -1764,8 +1777,10 @@ body.desktop-pet-window {
 .try-on-buddy { position: relative; display: grid; min-height: 360px; place-items: center; border: 1.5px solid var(--line-strong); border-radius: var(--hand-radius); background-color: var(--wall); }
 .try-on-avatar { width: min(250px, 100%); height: auto; }
 .try-on-hat-art { position: absolute; z-index: 1; left: 50%; height: auto; transform: translateX(-50%); pointer-events: none; }
-.wizard-hat-art { top: 8px; width: 80px; }
-.cloud-hat-art { top: 25px; width: 180px; }
+/* Per-hat try-on positions: avatar 250px (viewBox 0 0 72 72) centered in 360px container → head top ≈ 138px from container top */
+.top-hat-art { top: 41px; width: 123px; }
+.wizard-hat-art { top: 35px; width: 70px; }
+.cloud-hat-art { top: 68px; width: 117px; }
 .try-on-icon { position: absolute; top: 14px; display: grid; width: 44px; height: 44px; place-items: center; border: 1.5px solid var(--fig); border-radius: 12px; background: var(--parcel); font-size: 24px; }
 .try-on-name { margin: 9px 0 2px; font-size: 16px; text-align: center; }
 .try-on-earned { min-height: 15px; margin: 0; color: var(--muted); font-size: 10px; text-align: center; }

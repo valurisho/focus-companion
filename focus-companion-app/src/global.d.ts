@@ -13,7 +13,7 @@ type DesktopPetAccessorySlot = 'hat' | 'glasses' | 'scarf' | 'headphones' | 'bac
 interface DesktopPetAppearance {
   buddyName: string
   look: 'blob' | 'cat' | 'owl'
-  accessory: { name: string; icon: string; slot: DesktopPetAccessorySlot } | null
+  accessory: { id: string; name: string; icon: string; slot: DesktopPetAccessorySlot } | null
 }
 
 interface Window {

@@ -605,6 +605,11 @@ button:focus-visible {
 
 .night-mode .scene-wardrobe .wardrobe-inside { fill: #8c855e; }
 
+/* The buddy portrait used in the closet, try-on, rewards and the desktop buddy */
+.portrait-buddy { fill: var(--cream); stroke: var(--fig); stroke-linecap: round; stroke-linejoin: round; stroke-width: 4.5; }
+.portrait-buddy ellipse { fill: var(--fig); stroke: none; }
+.portrait-buddy .portrait-smile { fill: none; }
+
 /* Throw pillow with the buddy's name stitched on */
 .scene-pillow {
   cursor: pointer;
@@ -1513,17 +1518,6 @@ body.desktop-pet-window {
   height: 110px;
 }
 
-.desktop-pet-accessory-icon {
-  position: absolute;
-  top: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 24px;
-  line-height: 1;
-  pointer-events: none;
-  user-select: none;
-}
-
 .desktop-pet-hide:focus-visible {
   outline: 2px solid var(--chambray);
   outline-offset: 2px;
@@ -1677,7 +1671,6 @@ body.desktop-pet-window {
 .buddy-accessory.scarf-accessory { fill: var(--oxblood); }
 .buddy-accessory.headphones-accessory { fill: var(--parcel); stroke-width: 4; }
 .buddy-accessory.backpack-accessory { fill: var(--wood); stroke-width: 3; }
-.buddy-accessory-icon { fill: var(--fig); stroke: none; font-size: 23px; }
 
 .closet-modal {
   display: flex;
@@ -1699,8 +1692,7 @@ body.desktop-pet-window {
 .closet-count { padding: 9px 54px 0 0; color: var(--muted); font-size: 13px; white-space: nowrap; }
 .closet-buddy-card { display: flex; min-height: 92px; align-items: center; gap: 16px; padding: 14px; border: 1.5px solid var(--line-strong); border-radius: var(--hand-radius); background: rgb(255 255 255 / 25%); }
 .closet-buddy-avatar { position: relative; display: grid; width: 64px; height: 60px; flex: 0 0 auto; place-items: center; border: 1px dashed var(--line-strong); border-radius: 10px; background: var(--parcel); }
-.closet-avatar { width: 49px; height: 49px; }
-.closet-worn-icon { position: absolute; top: 0; right: 2px; display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; background: var(--cream); box-shadow: 0 1px 5px rgb(0 0 0 / 12%); font-size: 13px; }
+.closet-avatar { width: 52px; height: 54px; }
 .closet-buddy-copy { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
 .closet-buddy-copy strong { font-size: 12px; }
 .closet-buddy-copy span { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
@@ -1711,7 +1703,10 @@ body.desktop-pet-window {
 .accessory-tile.earned:hover { border-color: var(--line-strong); background: var(--cream); }
 .accessory-tile.equipped { border: 1.5px solid var(--oxblood); }
 .accessory-tile.locked { border-style: dashed; background: var(--parcel); color: var(--muted); cursor: not-allowed; }
-.accessory-tile-icon { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--parcel); font-size: 17px; }
+.accessory-tile-art { position: relative; display: grid; width: 64px; height: 64px; place-items: center; border-radius: 12px; background: var(--wall); }
+.accessory-tile-portrait { width: 56px; height: 58px; }
+.accessory-tile.locked .accessory-tile-portrait { opacity: .35; filter: grayscale(1); }
+.accessory-tile-lock { position: absolute; right: 4px; bottom: 4px; width: 13px; height: 15px; padding: 2px; border-radius: 6px; background: var(--cream); fill: none; stroke: var(--fig); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.4; }
 .accessory-tile strong { overflow: hidden; width: 100%; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 .accessory-tile-status { color: var(--muted); font-size: 8px; line-height: 1.2; }
 .accessory-tile.locked .accessory-tile-status { color: var(--muted); }
@@ -1726,27 +1721,23 @@ body.desktop-pet-window {
 .closet-feedback { padding: 25px 0; color: var(--muted); font-size: 12px; text-align: center; }
 .closet-error { display: flex; flex-direction: column; gap: 8px; padding: 11px; border-radius: 9px; background: #efdcd6; color: var(--oxblood); font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
 .closet-error button { align-self: flex-end; padding: 4px 9px; border: 1px solid currentColor; border-radius: 7px; background: var(--cream); color: inherit; cursor: pointer; }
-.closet-try-on { display: flex; width: 100%; flex-direction: column; align-items: center; padding-top: 48px; }
-.try-on-stage { display: grid; width: 100%; grid-template-columns: 54px minmax(0, 1fr) 54px; align-items: center; gap: 12px; }
-.try-on-arrow { display: grid; width: 54px; height: 54px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--parcel); color: var(--fig); font-size: 27px; line-height: 1; cursor: pointer; }
+.closet-try-on { display: flex; width: 100%; flex-direction: column; align-items: center; padding-top: 8px; }
+.try-on-stage { display: grid; width: 100%; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 10px; }
+.try-on-arrow { display: grid; width: 40px; height: 40px; place-items: center; padding: 0 0 3px; border: 1px solid var(--line-strong); border-radius: 50%; background: transparent; color: var(--fig); font-size: 22px; line-height: 1; cursor: pointer; transition: background .15s ease; }
 .try-on-arrow:hover:not(:disabled) { background: var(--parcel); }
 .try-on-arrow:disabled { opacity: .35; cursor: default; }
-.try-on-buddy { position: relative; display: grid; min-height: 360px; place-items: center; border: 1.5px solid var(--line-strong); border-radius: var(--hand-radius); background-color: var(--wall); }
-.try-on-avatar { width: min(250px, 100%); height: auto; }
-.try-on-hat-art { position: absolute; z-index: 1; left: 50%; height: auto; transform: translateX(-50%); pointer-events: none; }
-.wizard-hat-art { top: 8px; width: 80px; }
-.cloud-hat-art { top: 25px; width: 180px; }
-.try-on-icon { position: absolute; top: 14px; display: grid; width: 44px; height: 44px; place-items: center; border: 1.5px solid var(--fig); border-radius: 12px; background: var(--parcel); font-size: 24px; }
-.try-on-name { margin: 9px 0 2px; font-size: 16px; text-align: center; }
-.try-on-earned { min-height: 15px; margin: 0; color: var(--muted); font-size: 10px; text-align: center; }
+.try-on-buddy { position: relative; display: grid; min-height: 280px; place-items: center; border: 0; border-radius: 20px; background-color: var(--wall); }
+.try-on-avatar { width: min(230px, 90%); height: auto; }
+.try-on-name { margin: 14px 0 2px; font-family: "bd-caramel-variable", "bree", ui-sans-serif, system-ui, sans-serif; font-size: 20px; font-weight: 400; text-align: center; }
+.try-on-earned { min-height: 15px; margin: 0; color: var(--muted); font-size: 12px; text-align: center; }
 .try-on-dots { display: flex; justify-content: center; gap: 6px; margin: 9px 0 13px; }
-.try-on-dots span { width: 7px; height: 7px; border: 1px solid var(--fig); border-radius: 50%; background: transparent; }
-.try-on-dots span.active { background: var(--fig); }
+.try-on-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
+.try-on-dots span.active { background: var(--oxblood); }
 .try-on-equip-button { width: min(100%, 440px); min-height: 50px; align-self: center; margin-top: 8px; padding: 0 22px; border: 0; border-radius: var(--hand-radius); background: var(--oxblood); color: var(--cream); font-size: 14px; font-weight: 800; cursor: pointer; }
-.try-on-equip-button:hover:not(:disabled) { background: var(--fig-soft); color: var(--cream); }
+.try-on-equip-button:hover:not(:disabled) { background: #6e2a2f; color: var(--cream); }
 .try-on-equip-button:disabled { opacity: .65; cursor: wait; }
-.try-on-done { min-height: 48px; margin-top: 12px; padding: 0 22px; border: 0; border-radius: 16px; background: var(--parcel); color: var(--fig); font-size: 14px; font-weight: 750; text-decoration: none; cursor: pointer; }
-.try-on-done:hover { background: var(--parcel); }
+.try-on-done { margin-top: 12px; padding: 4px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.try-on-done:hover { color: var(--fig); }
 
 @media (max-width: 390px) {
   .closet-modal { padding: 24px; }
@@ -1760,8 +1751,8 @@ body.desktop-pet-window {
   .closet-buddy-avatar { width: 52px; height: 48px; }
   .closet-avatar { width: 40px; height: 40px; }
   .accessory-tile { min-height: 68px; }
-  .try-on-buddy { min-height: 125px; }
-  .try-on-avatar { width: 105px; height: 105px; }
+  .try-on-buddy { min-height: 150px; }
+  .try-on-avatar { width: 130px; }
 }
 
 .buddy-book path {
@@ -2055,9 +2046,10 @@ body.desktop-pet-window {
   gap: 7px;
 }
 
-.reward-earned-icon {
-  font-size: 18px;
-  line-height: 1;
+.reward-earned-portrait {
+  width: 40px;
+  height: 42px;
+  flex: 0 0 auto;
 }
 
 .reward-earned-name {

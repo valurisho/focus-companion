@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { supabase } from './utils/supabase'
 import { Tour, type TourStep } from './tour'
-import { BUDDY_NAME_MAX_LENGTH, BuddyAvatar, DEFAULT_BUDDY_LOOK, OnboardingFlow, type BuddyLook, type UserProfile } from './onboarding'
+import { BUDDY_NAME_MAX_LENGTH, DEFAULT_BUDDY_LOOK, OnboardingFlow, type BuddyLook, type UserProfile } from './onboarding'
 import topHatArtwork from '../assets/accessories/top-hat.svg'
 import starlightWizardHatArtwork from '../assets/accessories/starlight-wizard-hat.svg'
 import cloudHatArtwork from '../assets/accessories/cloud-hat.svg'
@@ -343,14 +343,35 @@ function DesktopPet() {
         ×
       </button>
       <div className="desktop-pet-avatar" role="img" aria-label={appearance.buddyName}>
-        <BuddyAvatar look={appearance.look} className="desktop-pet-avatar-img" />
-        {appearance.accessory && (
-          <span className="desktop-pet-accessory-icon" aria-hidden="true">
-            {appearance.accessory.icon}
-          </span>
-        )}
+        <BuddyPortrait accessory={appearance.accessory} className="desktop-pet-avatar-img" />
       </div>
     </main>
+  )
+}
+
+/**
+ * The buddy exactly as it sits in the room, wearing an accessory, cropped to just the buddy.
+ * Used everywhere an accessory is shown (closet, try-on, reward, desktop buddy) so hats are
+ * always the drawn artwork in the same spot, never an emoji.
+ */
+function BuddyPortrait({ accessory, className = '' }: { accessory?: AccessoryLike | null; className?: string }) {
+  const filterId = `portrait-hand-drawn-${useId().replace(/:/g, '')}`
+  return (
+    <svg className={`buddy-portrait ${className}`} viewBox="230 -10 180 190" aria-hidden="true">
+      <defs>
+        <filter id={filterId} x="-8%" y="-8%" width="116%" height="116%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="wobble" />
+          <feDisplacementMap in="SourceGraphic" in2="wobble" scale="3.2" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+      <g className="portrait-buddy" filter={`url(#${filterId})`}>
+        <path d="M263 171c3-56 22-83 57-83s54 27 57 83z" />
+        <ellipse cx="300" cy="139" rx="5.5" ry="6.5" />
+        <ellipse cx="340" cy="139" rx="5.5" ry="6.5" />
+        <path className="portrait-smile" d="M309 155q11 11 22 0" />
+        {accessory && <AccessoryDecoration accessory={accessory} />}
+      </g>
+    </svg>
   )
 }
 
@@ -565,7 +586,10 @@ function BuddyScene({ look, buddyName, accessory, showBook = false, nightMode, c
   )
 }
 
-function AccessoryDecoration({ accessory }: { accessory: ClosetAccessory }) {
+/** What an accessory drawing needs: which item it is and where it sits on the buddy. */
+type AccessoryLike = Pick<ClosetAccessory, 'id' | 'slot'>
+
+function AccessoryDecoration({ accessory }: { accessory: AccessoryLike }) {
   switch (accessory.slot) {
     case 'hat':
       if (accessory.id === 'top_hat') {
@@ -587,7 +611,8 @@ function AccessoryDecoration({ accessory }: { accessory: ClosetAccessory }) {
     case 'backpack':
       return <g className="buddy-accessory backpack-accessory"><rect x="238" y="148" width="24" height="47" rx="8" /><path d="M244 159h12m-12 8h12" /></g>
     default:
-      return <text className="buddy-accessory-icon" x="320" y="82" textAnchor="middle">{accessory.icon || '✦'}</text>
+      // Accessories without their own drawing get a small drawn star above the head, never an emoji
+      return <path className="buddy-accessory" d="m320 62 4.5 9.5 10.5 1.5-7.5 7.3 1.8 10.4-9.3-4.9-9.3 4.9 1.8-10.4-7.5-7.3 10.5-1.5z" />
   }
 }
 
@@ -630,7 +655,7 @@ function App() {
   const [closetLoading, setClosetLoading] = useState(false)
   const [closetError, setClosetError] = useState('')
   const [isEquippingAccessory, setIsEquippingAccessory] = useState(false)
-  const [newlyEarnedAccessories, setNewlyEarnedAccessories] = useState<Array<{ id: string; name: string; icon: string }>>([])
+  const [newlyEarnedAccessories, setNewlyEarnedAccessories] = useState<Array<{ id: string; name: string; slot: string }>>([])
   const [modal, setModal] = useState<ModalName>(null)
   const [tourOpen, setTourOpen] = useState(false)
   const [buddyName, setBuddyName] = useState('Tomo')
@@ -935,10 +960,10 @@ function App() {
         if (!beforeError && newIds.length > 0) {
           const { data: newItems } = await supabase
             .from('accessories')
-            .select('id, name, icon')
+            .select('id, name, slot')
             .in('id', newIds)
           if (newItems && newItems.length > 0) {
-            setNewlyEarnedAccessories(newItems as Array<{ id: string; name: string; icon: string }>)
+            setNewlyEarnedAccessories(newItems as Array<{ id: string; name: string; slot: string }>)
           }
         }
 
@@ -1051,18 +1076,13 @@ function App() {
       buddyName: profile ? buddyName : 'Tomo',
       look: buddyLook,
       accessory: profile && equippedAccessory
-        ? { name: equippedAccessory.name, icon: equippedAccessory.icon || '✦', slot: equippedAccessory.slot }
+        ? { id: equippedAccessory.id, name: equippedAccessory.name, slot: equippedAccessory.slot }
         : null,
     })
   }, [profile?.id, buddyName, buddyLook, equippedAccessory?.id])
 
   const selectedTryOnIndex = Math.max(0, earnedAccessories.findIndex((accessory) => accessory.id === selectedAccessoryId))
   const selectedTryOnAccessory = earnedAccessories[selectedTryOnIndex]
-  const selectedTryOnHatArtwork = selectedTryOnAccessory?.id === 'starlight_wizard_hat'
-    ? { src: starlightWizardHatArtwork, className: 'wizard-hat-art' }
-    : selectedTryOnAccessory?.id === 'cloud_hat'
-      ? { src: cloudHatArtwork, className: 'cloud-hat-art' }
-      : null
 
   const equipAccessory = async (accessoryId: string | null) => {
     setIsEquippingAccessory(true)
@@ -1154,7 +1174,7 @@ function App() {
                   </p>
                   {newlyEarnedAccessories.map((acc) => (
                     <div key={acc.id} className="reward-earned-item">
-                      <span className="reward-earned-icon">{acc.icon || '✦'}</span>
+                      <BuddyPortrait accessory={acc} className="reward-earned-portrait" />
                       <strong className="reward-earned-name">{acc.name}</strong>
                     </div>
                   ))}
@@ -1476,8 +1496,7 @@ function App() {
                 <h2 id="modal-title">Profile</h2>
                 <div className="closet-buddy-card profile-card">
                   <div className="closet-buddy-avatar">
-                    <BuddyAvatar look={buddyLook} className="closet-avatar" />
-                    {equippedAccessory && <span className="closet-worn-icon">{equippedAccessory.icon || '✦'}</span>}
+                    <BuddyPortrait accessory={equippedAccessory} className="closet-avatar" />
                   </div>
                   <div className="closet-buddy-copy">
                     <strong>{profile.username}</strong>
@@ -1527,16 +1546,17 @@ function App() {
                   </span>
                 </div>
 
-                <div className="closet-buddy-card">
-                  <div className="closet-buddy-avatar">
-                    <BuddyAvatar look={buddyLook} className="closet-avatar" />
-                    {equippedAccessory && <span className="closet-worn-icon">{equippedAccessory.icon || '✦'}</span>}
+                {closetPage === 'grid' && (
+                  <div className="closet-buddy-card">
+                    <div className="closet-buddy-avatar">
+                      <BuddyPortrait accessory={equippedAccessory} className="closet-avatar" />
+                    </div>
+                    <div className="closet-buddy-copy">
+                      <strong>{buddyName}</strong>
+                      <span>Wearing: {equippedAccessory?.name ?? 'nothing yet'}</span>
+                    </div>
                   </div>
-                  <div className="closet-buddy-copy">
-                    <strong>{buddyName}</strong>
-                    <span>Wearing: {equippedAccessory?.name ?? 'nothing yet'}</span>
-                  </div>
-                </div>
+                )}
 
                 {closetLoading && <p className="closet-feedback">Loading your closet…</p>}
                 {closetError && (
@@ -1563,7 +1583,15 @@ function App() {
                               onClick={() => { setSelectedAccessoryId(accessory.id); setClosetPage('try-on') }}
                               aria-label={`${accessory.name}, ${isEquipped ? 'wearing' : isOwned ? 'earned, try on' : `locked, ${remainingSessions} more sessions`}`}
                             >
-                              <span className="accessory-tile-icon">{isOwned ? accessory.icon || '✦' : '🔒'}</span>
+                              <span className="accessory-tile-art">
+                                <BuddyPortrait accessory={accessory} className="accessory-tile-portrait" />
+                                {!isOwned && (
+                                  <svg className="accessory-tile-lock" viewBox="0 0 12 14" aria-hidden="true">
+                                    <rect x="1.5" y="6" width="9" height="7" rx="1.6" />
+                                    <path d="M3.6 6V4.4a2.4 2.4 0 0 1 4.8 0V6" />
+                                  </svg>
+                                )}
+                              </span>
                               <strong>{accessory.name}</strong>
                               <span className="accessory-tile-status">
                                 {isEquipped ? '✓ Wearing' : isOwned ? 'Earned' : remainingSessions === 1 ? '1 more session' : `${remainingSessions} more sessions`}
@@ -1615,12 +1643,7 @@ function App() {
                           }}
                         >‹</button>
                         <div className="try-on-buddy">
-                          <BuddyAvatar look={buddyLook} className="try-on-avatar" />
-                          {selectedTryOnHatArtwork ? (
-                            <img className={`try-on-hat-art ${selectedTryOnHatArtwork.className}`} src={selectedTryOnHatArtwork.src} alt="" />
-                          ) : (
-                            <span className="try-on-icon">{selectedTryOnAccessory.icon || '✦'}</span>
-                          )}
+                          <BuddyPortrait accessory={selectedTryOnAccessory} className="try-on-avatar" />
                         </div>
                         <button
                           className="try-on-arrow"
@@ -1644,7 +1667,7 @@ function App() {
                       >
                         {isEquippingAccessory ? 'Saving…' : equippedAccessory?.id === selectedTryOnAccessory.id ? '✓ Equipped — Remove' : `Equip on ${buddyName || 'Tomo'}`}
                       </button>
-                      <button className="try-on-done" onClick={() => setModal(null)}>Done — back to studying</button>
+                      <button className="try-on-done" onClick={() => setModal(null)}>Done</button>
                     </div>
                   ) : (
                     <div className="closet-empty-state"><h3>Nothing to try on yet</h3><p>Complete a focus session to earn your first accessory.</p></div>

@@ -1666,6 +1666,36 @@ body.desktop-pet-window {
 .onboarding-shell:not(.welcome-shell) .settings-account .settings-row-value { color: var(--parcel); }
 .settings-account .settings-row-value { overflow-wrap: anywhere; }
 .profile-message { margin: 5px 0; color: var(--olive); font-size: 11px; line-height: 1.4; }
+
+/* Password show/hide toggle */
+.password-wrapper { position: relative; }
+.password-wrapper .onboarding-input { padding-right: 36px; }
+.password-toggle {
+  position: absolute;
+  top: 50%; right: 9px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 4px;
+  line-height: 1;
+}
+.password-toggle:hover { color: var(--ink); }
+.password-toggle:focus-visible { outline: 2px solid var(--chambray); outline-offset: 1px; }
+
+/* Password requirements checklist */
+.pw-requirements { list-style: none; margin: 5px 0 2px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.pw-requirement { display: flex; align-items: center; gap: 5px; font-size: 10px; }
+.pw-requirement.met { color: var(--olive); }
+.pw-requirement.unmet { color: var(--muted); }
+
+/* Inline mismatch hint */
+.field-hint-error { color: var(--oxblood); }
+
 @media (max-height: 620px) {
   .onboarding-content { padding-top: 13px; padding-bottom: 13px; }
   .welcome-buddy { width: 84px; height: 84px; margin-bottom: 11px; }
@@ -2200,6 +2230,12 @@ body.desktop-pet-window {
 .app-shell.onboarding-shell .onboarding-input:focus,
 .app-shell.onboarding-shell .onboarding-select:focus { outline: 2px solid var(--chartreuse); outline-offset: 2px; }
 
+/* Auth UX: password toggle and requirements in the dark onboarding shell */
+.app-shell.onboarding-shell .password-toggle { color: var(--muted); }
+.app-shell.onboarding-shell .password-toggle:hover { color: var(--ink); }
+.app-shell.onboarding-shell .pw-requirement.met { color: var(--palette-amber); }
+.app-shell.onboarding-shell .pw-requirement.unmet { color: rgb(243 239 228 / 55%); }
+.app-shell.onboarding-shell .field-hint-error { color: #f9b9b4; }
 /* Profile dialog: opened from the Profile button in the footer */
 .profile-button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .profile-button svg { flex: 0 0 auto; }

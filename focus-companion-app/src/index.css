@@ -610,6 +610,12 @@ button:focus-visible {
 .portrait-buddy ellipse { fill: var(--fig); stroke: none; }
 .portrait-buddy .portrait-smile { fill: none; }
 
+/* Star costume accessory: gold star over the buddy with a cream face window */
+.star-costume .star-costume-body { fill: #d9ad55; stroke: #1a1410; stroke-linejoin: round; stroke-width: 4; }
+.star-costume .star-costume-face { fill: var(--cream); stroke: #1a1410; stroke-width: 4; }
+.star-costume .star-costume-eye { fill: var(--fig); stroke: none; }
+.star-costume .star-costume-smile { fill: none; stroke: var(--fig); stroke-linecap: round; stroke-width: 4; }
+
 /* Throw pillow with the buddy's name stitched on */
 .scene-pillow {
   cursor: pointer;

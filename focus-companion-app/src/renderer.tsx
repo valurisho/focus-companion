@@ -6,7 +6,9 @@ import { Tour, type TourStep } from './tour'
 import { BUDDY_NAME_MAX_LENGTH, DEFAULT_BUDDY_LOOK, OnboardingFlow, type BuddyLook, type UserProfile } from './onboarding'
 import topHatArtwork from '../assets/accessories/top-hat.svg'
 import starlightWizardHatArtwork from '../assets/accessories/starlight-wizard-hat.svg'
-import cloudHatArtwork from '../assets/accessories/cloud-hat.svg'
+import crownArtwork from '../assets/accessories/crown.svg'
+import cowboyHatArtwork from '../assets/accessories/cowboy-hat.svg'
+import propellerBeanieArtwork from '../assets/accessories/propeller-beanie.svg'
 
 // Max Focus consent and on/off are saved per account. Older builds saved them once for the
 // whole Mac; carry that over the first time an account signs in on this build.
@@ -42,6 +44,8 @@ interface ClosetAccessory {
   slot: string
   icon: string
   unlock_sessions: number
+  /** Earned by finishing one focus session at least this long, instead of by session count. */
+  unlock_min_session_minutes?: number | null
   sort_order: number
 }
 
@@ -50,6 +54,10 @@ interface OwnedAccessory {
   unlocked_at: string
   is_equipped: boolean
 }
+
+/** Max Focus idle reminder choices, in seconds (shown as 1, 3, 5 and 10 minutes). */
+const maxFocusThresholdOptions = [60, 180, 300, 600] as const
+type MaxFocusThreshold = typeof maxFocusThresholdOptions[number]
 
 const hourOptions = [0, 1, 2, 3, 4]
 const minuteOptions = Array.from({ length: 12 }, (_, index) => index * 5)
@@ -357,7 +365,7 @@ function DesktopPet() {
 function BuddyPortrait({ accessory, className = '' }: { accessory?: AccessoryLike | null; className?: string }) {
   const filterId = `portrait-hand-drawn-${useId().replace(/:/g, '')}`
   return (
-    <svg className={`buddy-portrait ${className}`} viewBox="230 -10 180 190" aria-hidden="true">
+    <svg className={`buddy-portrait ${className}`} viewBox="224 -10 192 222" aria-hidden="true">
       <defs>
         <filter id={filterId} x="-8%" y="-8%" width="116%" height="116%">
           <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="wobble" />
@@ -598,8 +606,28 @@ function AccessoryDecoration({ accessory }: { accessory: AccessoryLike }) {
       if (accessory.id === 'starlight_wizard_hat') {
         return <image href={starlightWizardHatArtwork} x="290" y="-4" width="60" height="100" preserveAspectRatio="xMidYMid meet" />
       }
+      // Saved as 'cloud_hat' in the database (its original name); shown as the Crown
       if (accessory.id === 'cloud_hat') {
-        return <image href={cloudHatArtwork} x="270" y="31" width="100" height="64" preserveAspectRatio="xMidYMid meet" />
+        return <image href={crownArtwork} x="279" y="35" width="100" height="64" transform="rotate(15 329 67)" preserveAspectRatio="xMidYMid meet" />
+      }
+      // Star costume: covers the whole buddy, so it paints its own face window on top
+      if (accessory.id === 'star_costume') {
+        return (
+          <g className="star-costume">
+            <path className="star-costume-body" d="M320.0 28.0L356.4 73.8L411.3 94.3L379.0 143.2L376.4 201.7L320.0 186.0L263.6 201.7L261.0 143.2L228.7 94.3L283.6 73.8Z" />
+            <circle className="star-costume-face" cx="320" cy="145" r="31" />
+            <ellipse className="star-costume-eye" cx="305" cy="140" rx="5" ry="6" />
+            <ellipse className="star-costume-eye" cx="335" cy="140" rx="5" ry="6" />
+            <path className="star-costume-smile" d="M311 153q9 9 18 0" />
+          </g>
+        )
+      }
+      // Saved as 'test-hat' in the database (it started as a test item); shown as the Propeller Beanie
+      if (accessory.id === 'test-hat') {
+        return <image href={propellerBeanieArtwork} x="264" y="44" width="112" height="81" preserveAspectRatio="xMidYMid meet" />
+      }
+      if (accessory.id === 'cowboy_hat') {
+        return <image href={cowboyHatArtwork} x="255" y="35" width="130" height="87" preserveAspectRatio="xMidYMid meet" />
       }
       return <g className="buddy-accessory"><path d="m288 87 32-15 32 15-32 12z" /><path d="M299 92v13q21 9 42 0V92" /></g>
     case 'glasses':
@@ -630,9 +658,9 @@ function App() {
   const [profile, setProfile] = useState<UserProfile | null>(null)
   // Max Focus is remembered per account, so it comes back on when that account signs in again
   const [maxFocusEnabled, setMaxFocusEnabled] = useState(false)
-  const [maxFocusThreshold, setMaxFocusThreshold] = useState<180 | 300 | 600>(() => {
-    const stored = window.localStorage.getItem('tomo.max-focus.threshold')
-    return stored === '300' ? 300 : stored === '600' ? 600 : 180
+  const [maxFocusThreshold, setMaxFocusThreshold] = useState<MaxFocusThreshold>(() => {
+    const stored = Number(window.localStorage.getItem('tomo.max-focus.threshold'))
+    return maxFocusThresholdOptions.find((option) => option === stored) ?? 180
   })
   const [maxFocusSoundEnabled, setMaxFocusSoundEnabled] = useState(() =>
     window.localStorage.getItem('tomo.max-focus.sound') !== 'false'
@@ -704,8 +732,9 @@ function App() {
         ? isBreak ? 'BREAK PAUSED' : 'PAUSED'
         : isBreak ? 'BREAK READY' : 'READY TO FOCUS'
 
-  const thresholdLabel = maxFocusThreshold === 180 ? '3 min' : maxFocusThreshold === 300 ? '5 min' : '10 min'
-  const thresholdLabelLong = maxFocusThreshold === 180 ? '3 minutes' : maxFocusThreshold === 300 ? '5 minutes' : '10 minutes'
+  const thresholdMinutes = maxFocusThreshold / 60
+  const thresholdLabel = `${thresholdMinutes} min`
+  const thresholdLabelLong = `${thresholdMinutes} minute${thresholdMinutes === 1 ? '' : 's'}`
 
   const showMaxFocusNudge = () => {
     setMaxFocusNudgeVisible(true)
@@ -859,7 +888,7 @@ function App() {
     void Promise.all([
       supabase
         .from('accessories')
-        .select('id, name, description, is_active, slot, icon, unlock_sessions, sort_order')
+        .select('*')
         .eq('is_active', true)
         .order('sort_order'),
       supabase
@@ -1460,14 +1489,14 @@ function App() {
                     <div className="settings-row">
                       <span className="settings-row-title">Idle reminder after</span>
                       <div className="max-focus-threshold-options">
-                        {([180, 300, 600] as const).map((t) => (
+                        {maxFocusThresholdOptions.map((t) => (
                           <button
                             key={t}
                             type="button"
                             className={`threshold-option ${maxFocusThreshold === t ? 'selected' : ''}`}
                             onClick={() => setMaxFocusThreshold(t)}
                           >
-                            {t === 180 ? '3 min' : t === 300 ? '5 min' : '10 min'}
+                            {`${t / 60} min`}
                           </button>
                         ))}
                       </div>
@@ -1574,13 +1603,16 @@ function App() {
                           const isOwned = ownedAccessoryIds.has(accessory.id)
                           const isEquipped = equippedAccessory?.id === accessory.id
                           const remainingSessions = Math.max(0, accessory.unlock_sessions - completedSessionCount)
+                          const lockedHint = accessory.unlock_min_session_minutes
+                            ? `Finish a ${formatDuration(accessory.unlock_min_session_minutes)} session`
+                            : remainingSessions === 1 ? '1 more session' : `${remainingSessions} more sessions`
                           return (
                             <button
                               key={accessory.id}
                               className={`accessory-tile ${isOwned ? 'earned' : 'locked'} ${isEquipped ? 'equipped' : ''}`}
                               disabled={!isOwned}
                               onClick={() => { setSelectedAccessoryId(accessory.id); setClosetPage('try-on') }}
-                              aria-label={`${accessory.name}, ${isEquipped ? 'wearing' : isOwned ? 'earned, try on' : `locked, ${remainingSessions} more sessions`}`}
+                              aria-label={`${accessory.name}, ${isEquipped ? 'wearing' : isOwned ? 'earned, try on' : `locked, ${lockedHint.toLowerCase()}`}`}
                             >
                               <span className="accessory-tile-art">
                                 <BuddyPortrait accessory={accessory} className="accessory-tile-portrait" />
@@ -1593,7 +1625,7 @@ function App() {
                               </span>
                               <strong>{accessory.name}</strong>
                               <span className="accessory-tile-status">
-                                {isEquipped ? '✓ Wearing' : isOwned ? 'Earned' : remainingSessions === 1 ? '1 more session' : `${remainingSessions} more sessions`}
+                                {isEquipped ? '✓ Wearing' : isOwned ? 'Earned' : lockedHint}
                               </span>
                             </button>
                           )
@@ -1655,7 +1687,9 @@ function App() {
                         >›</button>
                       </div>
                       <h3 className="try-on-name">{selectedTryOnAccessory.name}</h3>
-                      <p className="try-on-earned">{selectedTryOnAccessory.description || `Earned after ${selectedTryOnAccessory.unlock_sessions} focus session${selectedTryOnAccessory.unlock_sessions === 1 ? '' : 's'}`}</p>
+                      <p className="try-on-earned">{selectedTryOnAccessory.description || (selectedTryOnAccessory.unlock_min_session_minutes
+                        ? `Earned by finishing a ${formatDuration(selectedTryOnAccessory.unlock_min_session_minutes)} session`
+                        : `Earned after ${selectedTryOnAccessory.unlock_sessions} focus session${selectedTryOnAccessory.unlock_sessions === 1 ? '' : 's'}`)}</p>
                       <div className="try-on-dots" aria-label={`${selectedTryOnIndex + 1} of ${earnedAccessories.length}`}>
                         {earnedAccessories.map((accessory, index) => <span key={accessory.id} className={index === selectedTryOnIndex ? 'active' : ''} />)}
                       </div>

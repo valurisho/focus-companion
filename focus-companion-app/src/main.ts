@@ -311,8 +311,8 @@ function registerTimerIpc() {
 
   ipcMain.handle('max-focus:set-threshold', (event, seconds: unknown) => {
     if (!isTrustedRenderer(event)) throw new Error('Untrusted renderer changed Max Focus threshold.');
-    if (seconds !== 180 && seconds !== 300 && seconds !== 600) {
-      throw new Error('Max Focus threshold must be 180, 300, or 600 seconds.');
+    if (seconds !== 60 && seconds !== 180 && seconds !== 300 && seconds !== 600) {
+      throw new Error('Max Focus threshold must be 60, 180, 300, or 600 seconds.');
     }
     maxFocusIdleThresholdSeconds = seconds;
     return undefined;

@@ -247,7 +247,7 @@ function TimerPopup() {
       </button>
       {isFocusComplete ? (
         <>
-          <span className="timer-popup-status complete">
+          <span className="session-status timer-popup-status complete">
             <span className="status-dot" />
             {statusLabel}
           </span>
@@ -259,7 +259,7 @@ function TimerPopup() {
         </>
       ) : (
         <>
-          <span className={`timer-popup-status ${timer.status}`}>
+          <span className={`session-status timer-popup-status ${timer.status === 'paused' ? 'paused' : ''} ${timer.mode === 'break' ? 'break' : ''} ${timer.status === 'complete' ? 'complete' : ''}`}>
             <span className="status-dot" />
             {statusLabel}
           </span>
@@ -273,8 +273,8 @@ function TimerPopup() {
                 </span>
               ))}
           </div>
-          <button className="timer-popup-quit-app" onClick={() => { void window.focusCompanion.quitApp() }}>
-            Quit Tomo's Nook
+          <button className="timer-popup-quit-app" onClick={() => { void window.focusCompanion.quitApp() }} aria-label="Quit Tomo's Nook">
+            Quit
           </button>
         </>
       )}

@@ -74,6 +74,7 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
+/* Menu-bar timer popup: a small piece of the main room, with the same wall, pill, timer font and buttons */
 .timer-popup-screen {
   position: relative;
   display: flex;
@@ -85,52 +86,50 @@ button:focus-visible {
   border: 1px solid var(--line-strong);
   border-radius: 13px;
   background-color: var(--wall);
+  background-image: var(--wall-texture);
   color: var(--ink);
   user-select: none;
 }
 
+/* Close (×): same quiet parcel circle as the modal close buttons */
 .timer-popup-quit {
   position: absolute;
   top: 8px;
   right: 8px;
-  width: 18px;
-  height: 18px;
   display: grid;
+  width: 20px;
+  height: 20px;
   place-items: center;
-  border: none;
-  border-radius: 50%;
-  background: rgb(90 29 34 / 14%);
-  color: var(--oxblood);
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
   padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--parcel);
+  color: var(--fig);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  transition: background .15s ease;
 }
 
-.timer-popup-quit:hover {
-  background: rgb(90 29 34 / 24%);
-}
+.timer-popup-quit:hover { background: var(--line-strong); }
 
+/* Quit: a muted text link, like "Sign out" in Settings */
 .timer-popup-quit-app {
   position: absolute;
   bottom: 8px;
+  padding: 2px 4px;
+  border: 0;
   background: none;
-  border: 1px solid var(--line-strong);
-  border-radius: 20px;
-  padding: 2px 10px;
-  font-size: 9px;
-  font-weight: 600;
   color: var(--muted);
   cursor: pointer;
-  letter-spacing: .02em;
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  font-size: 10px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color .15s ease;
 }
 
-.timer-popup-quit-app:hover {
-  border-color: var(--line-strong);
-  color: var(--fig);
-  background: var(--parcel);
-}
+.timer-popup-quit-app:hover { color: var(--fig); }
 
 .popup-confetti {
   position: absolute;
@@ -163,7 +162,7 @@ button:focus-visible {
   font-family: "bd-caramel-variable", "bree", ui-sans-serif, system-ui, sans-serif;
   font-size: 18px;
   font-weight: 400;
-  letter-spacing: -.025em;
+  letter-spacing: 0;
 }
 
 .timer-popup-celebration-copy {
@@ -173,61 +172,52 @@ button:focus-visible {
   font-weight: 600;
 }
 
+/* Open app: the flat oxblood primary button, like Start */
 .timer-popup-open-app {
   min-height: 28px;
-  padding: 0 14px;
-  border: 1.5px solid var(--fig);
-  border-radius: 20px;
-  background: var(--fig);
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--oxblood);
   color: var(--cream);
   cursor: pointer;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
-  letter-spacing: .02em;
   transition: background .15s ease;
 }
 
-.timer-popup-open-app:hover {
-  background: var(--fig-soft);
-}
+.timer-popup-open-app:hover { background: #6e2a2f; }
 
-.timer-popup-status {
+/* Title: a smaller version of the status pill in the main page's top-right corner */
+.session-status.timer-popup-status {
   position: relative;
-  top: -10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .14em;
+  top: -8px;
+  min-height: 22px;
+  gap: 6px;
+  padding: 0 10px;
+  font-size: 8px;
 }
 
-.timer-popup-status .status-dot {
-  width: 7px;
-  height: 7px;
+.session-status.timer-popup-status .status-dot {
+  width: 6px;
+  height: 6px;
 }
 
-.timer-popup-status.paused .status-dot {
-  background: var(--chartreuse);
-}
-
-.timer-popup-status.complete .status-dot {
-  background: var(--olive);
-}
-
+/* Time: the main timer's display font and relaxed spacing */
 .timer-popup-time {
-  margin-top: 2px;
-  font-size: 42px;
+  margin-top: 0;
+  color: var(--fig);
+  font-family: "bd-caramel-variable", "bree", ui-sans-serif, system-ui, sans-serif;
+  font-size: 38px;
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
-  letter-spacing: -.075em;
+  font-weight: 400;
+  letter-spacing: .03em;
   line-height: 1.1;
 }
 
 /* A little air on each side of the colon so the digits don't crowd it */
 .timer-popup-colon {
-  margin: 0 .12em;
+  margin: 0 .08em;
 }
 
 .app-shell {

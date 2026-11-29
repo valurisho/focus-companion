@@ -1227,7 +1227,8 @@ function App() {
                     <button className="extend-button" onClick={() => { void window.focusCompanion.startFocusTimer(profile.session_minutes) }}>
                       Extend {formatDuration(profile.session_minutes)}
                     </button>
-                    <button className="extend-button" onClick={() => { void window.focusCompanion.startFocusTimer(profile.session_minutes) }}>
+                    {/* Skip break: back to the home screen, ready at the saved session length (doesn't start a session) */}
+                    <button className="extend-button" onClick={() => { void window.focusCompanion.setTimerDuration(profile.session_minutes) }}>
                       Skip break
                     </button>
                   </>

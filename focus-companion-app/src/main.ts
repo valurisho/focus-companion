@@ -3,6 +3,7 @@ import {
   BrowserWindow,
   ipcMain,
   nativeImage,
+  Notification,
   powerMonitor,
   screen,
   Tray,
@@ -34,6 +35,8 @@ let timerInterval: ReturnType<typeof setInterval> | null = null;
 let maxFocusEnabled = false;
 let maxFocusNudgeSent = false;
 let maxFocusNudgePending = false;
+// Kept so it isn't garbage-collected (macOS drops clicks on collected notifications) and can be cleared
+let maxFocusNotification: Notification | null = null;
 let timerState: TimerSnapshot = {
   status: 'ready',
   mode: 'focus',
@@ -80,6 +83,7 @@ function checkMaxFocusActivity(snapshot: TimerSnapshot) {
   if (!maxFocusEnabled || snapshot.status !== 'running' || snapshot.mode !== 'focus') {
     maxFocusNudgeSent = false;
     maxFocusNudgePending = false;
+    clearMaxFocusNotification();
     return;
   }
 
@@ -102,6 +106,7 @@ function checkMaxFocusActivity(snapshot: TimerSnapshot) {
 
 function showMaxFocusNudge() {
   const window = mainWindow && !mainWindow.isDestroyed() ? mainWindow : createMainWindow();
+  const appWasInFront = window.isVisible() && window.isFocused();
   if (window.isMinimized()) window.restore();
   // Show without stealing keyboard focus — dock bounce + chime gets attention gently
   window.showInactive();
@@ -109,6 +114,30 @@ function showMaxFocusNudge() {
   if (process.platform === 'darwin' && app.dock) {
     app.dock.bounce('informational');
   }
+  // If the app is behind other windows, the in-app reminder is easy to miss, so also post a notification
+  if (!appWasInFront) showMaxFocusNotification();
+}
+
+function showMaxFocusNotification() {
+  if (!Notification.isSupported()) return;
+  clearMaxFocusNotification();
+  const minutes = Math.round(maxFocusIdleThresholdSeconds / 60);
+  maxFocusNotification = new Notification({
+    title: 'Still focusing?',
+    body: `No keyboard or pointer activity for ${minutes} minute${minutes === 1 ? '' : 's'}. Your focus timer is still running.`,
+    // The app plays its own chime when Reminder sound is on
+    silent: true,
+  });
+  maxFocusNotification.on('click', () => {
+    createMainWindow();
+    clearMaxFocusNotification();
+  });
+  maxFocusNotification.show();
+}
+
+function clearMaxFocusNotification() {
+  maxFocusNotification?.close();
+  maxFocusNotification = null;
 }
 
 function publishTimerState(): TimerSnapshot {
@@ -307,6 +336,7 @@ function registerTimerIpc() {
   ipcMain.handle('max-focus:dismiss-nudge', (event) => {
     if (!isTrustedRenderer(event)) throw new Error('Untrusted renderer dismissed a Max Focus nudge.');
     maxFocusNudgePending = false;
+    clearMaxFocusNotification();
   });
 
   ipcMain.handle('max-focus:set-threshold', (event, seconds: unknown) => {

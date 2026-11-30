@@ -297,6 +297,23 @@ function DesktopPet() {
     accessory: null,
   })
   const [hovered, setHovered] = useState(false)
+  // 'hop' = the little idle hop every few seconds, 'happy' = the double jump when clicked
+  const [jump, setJump] = useState<'none' | 'hop' | 'happy'>('none')
+  const draggingRef = useRef(false)
+
+  useEffect(() => {
+    // A rare idle hop, about once every 3 minutes, so it's a small surprise rather than constant motion
+    const IDLE_HOP_INTERVAL_MS = 3 * 60 * 1000
+    let timeout: number
+    const scheduleHop = () => {
+      timeout = window.setTimeout(() => {
+        if (!draggingRef.current) setJump((current) => current === 'none' ? 'hop' : current)
+        scheduleHop()
+      }, IDLE_HOP_INTERVAL_MS)
+    }
+    scheduleHop()
+    return () => window.clearTimeout(timeout)
+  }, [])
 
   useEffect(() => {
     document.documentElement.classList.add('desktop-pet-window')
@@ -320,7 +337,11 @@ function DesktopPet() {
     const startScreenY = e.screenY
     const winStartX = window.screenX
     const winStartY = window.screenY
+    let moved = false
     const handleMouseMove = (ev: MouseEvent) => {
+      if (!moved && Math.abs(ev.screenX - startScreenX) + Math.abs(ev.screenY - startScreenY) < 4) return
+      moved = true
+      draggingRef.current = true
       void window.focusCompanion.setPetPosition(
         winStartX + ev.screenX - startScreenX,
         winStartY + ev.screenY - startScreenY,
@@ -329,6 +350,9 @@ function DesktopPet() {
     const handleMouseUp = () => {
       document.removeEventListener('mousemove', handleMouseMove)
       document.removeEventListener('mouseup', handleMouseUp)
+      draggingRef.current = false
+      // A click without dragging makes the buddy jump for joy
+      if (!moved) setJump('happy')
     }
     document.addEventListener('mousemove', handleMouseMove)
     document.addEventListener('mouseup', handleMouseUp)
@@ -336,7 +360,7 @@ function DesktopPet() {
 
   return (
     <main
-      className="desktop-pet-screen"
+      className={`desktop-pet-screen${jump !== 'none' ? ` is-${jump}` : ''}`}
       aria-label={`${appearance.buddyName}'s desktop companion`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -350,7 +374,15 @@ function DesktopPet() {
       >
         ×
       </button>
-      <div className="desktop-pet-avatar" role="img" aria-label={appearance.buddyName}>
+      <span className="desktop-pet-shadow" aria-hidden="true" />
+      <div
+        className="desktop-pet-avatar"
+        role="img"
+        aria-label={appearance.buddyName}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget) setJump('none')
+        }}
+      >
         <BuddyPortrait accessory={appearance.accessory} className="desktop-pet-avatar-img" />
       </div>
     </main>

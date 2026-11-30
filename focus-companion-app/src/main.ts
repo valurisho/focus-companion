@@ -16,6 +16,13 @@ if (started) {
   app.quit();
 }
 
+/** Images the main process loads at runtime: from assets/ in dev, from Resources/ in the packaged app. */
+function assetPath(fileName: string) {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, fileName)
+    : path.join(app.getAppPath(), 'assets', fileName);
+}
+
 const initialDurationMinutes = 20;
 let maxFocusIdleThresholdSeconds = 3 * 60;
 let focusDurationMinutes = initialDurationMinutes;
@@ -262,7 +269,8 @@ function createDesktopPetWindow() {
 
   const { workArea } = screen.getPrimaryDisplay();
   const width = 132;
-  const height = 132;
+  // Taller than the buddy so it has headroom to hop
+  const height = 172;
   const window = new BrowserWindow({
     x: workArea.x + workArea.width - width - 24,
     y: workArea.y + workArea.height - height - 32,
@@ -479,7 +487,7 @@ function createMainWindow() {
     minHeight: windowHeight,
     maxHeight: windowHeight,
     resizable: false,
-    icon: path.join(app.getAppPath(), 'assets', 'app-icon.png'),
+    icon: assetPath('app-icon.png'),
     maximizable: false,
     fullscreenable: false,
     webPreferences: {
@@ -612,10 +620,10 @@ function toggleTimerPopup() {
 
 function createTray() {
   if (tray && !tray.isDestroyed()) return;
-  const iconPath = path.join(app.getAppPath(), 'assets', 'focusCompanionTemplate.png');
+  const iconPath = assetPath('focusCompanionTemplate.png');
   const diagnosticMode = trayDiagnosticMode;
   const sourceIcon = diagnosticMode
-    ? nativeImage.createFromPath(path.join(app.getAppPath(), 'assets', 'focusCompanionTemplate.png'))
+    ? nativeImage.createFromPath(assetPath('focusCompanionTemplate.png'))
     : nativeImage.createFromPath(iconPath);
   const icon = diagnosticMode ? sourceIcon : sourceIcon.resize({ width: 16 });
   if (!diagnosticMode) icon.setTemplateImage(true);
@@ -647,7 +655,7 @@ if (!gotSingleInstanceLock) {
   app.whenReady().then(() => {
     if (process.platform === 'darwin') {
       if (app.dock) {
-        app.dock.setIcon(nativeImage.createFromPath(path.join(app.getAppPath(), 'assets', 'app-icon.png')));
+        app.dock.setIcon(nativeImage.createFromPath(assetPath('app-icon.png')));
       }
       createTray();
     }

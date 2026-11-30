@@ -13,6 +13,13 @@ const config: ForgeConfig = {
     asar: true,
     appBundleId: 'com.lisamontoya.focuscompanion',
     icon: './assets/app-icon',
+    // The main process loads these at runtime (menu-bar icon, window and Dock icon). The Vite
+    // plugin only packages built code, so copy them into the app's Resources folder.
+    extraResource: [
+      './assets/app-icon.png',
+      './assets/focusCompanionTemplate.png',
+      './assets/focusCompanionTemplate@2x.png',
+    ],
   },
   rebuildConfig: {},
   makers: [

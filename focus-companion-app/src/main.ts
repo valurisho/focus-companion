@@ -566,6 +566,9 @@ function createTimerPopup() {
 
   timerPopup = popup;
   timerPopupReady = false;
+  if (process.platform === 'darwin') {
+    popup.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  }
   popup.once('ready-to-show', () => {
     if (timerPopup !== popup) return;
     timerPopupReady = true;

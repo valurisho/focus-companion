@@ -21,11 +21,11 @@ values
   ),
   (
     'cloud_hat',
-    'Cloud Hat',
-    'A soft, wavy hat with a cloud-like crown.',
+    'Crown',
+    'A tiny golden crown, fit for a focus champion.',
     true,
     'hat',
-    '☁️',
+    '👑',
     10,
     4
   )

@@ -2325,6 +2325,16 @@ body.desktop-pet-window {
   pointer-events: none;
   transition: top .3s ease, left .3s ease, width .3s ease, height .3s ease;
 }
+/* The tour's last step: the room buddy does the desktop buddy's happy double hop */
+.scene-buddy-happy {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: pet-happy-jump 1.1s ease-in-out;
+}
+
+/* Interactive steps let clicks reach the highlighted control; the tour blocks the rest in code */
+.tour-layer-interactive { pointer-events: none; }
+.tour-layer-interactive .tour-note { pointer-events: auto; }
 .tour-arrow { position: absolute; inset: 0; overflow: visible; pointer-events: none; color: var(--chartreuse-soft); }
 .tour-arrow-path {
   fill: none;

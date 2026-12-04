@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 // A first-run walkthrough: each step dims the room, rings one control with a dotted outline,
 // and draws a dotted hand-drawn arrow from a little note to it.
@@ -6,6 +6,12 @@ export interface TourStep {
   target: string // value of the element's data-tour attribute
   title: string
   body: string
+  /** Let the person click the highlighted control while this step is showing. Clicking it on the last step ends the tour. */
+  interactive?: boolean
+  /** Clicking the control opens a dialog: the tour steps aside, then moves on once the dialog closes. */
+  advanceOnClick?: boolean
+  /** Ask the room to celebrate (the buddy hops) when this step appears. */
+  celebrate?: boolean
 }
 
 interface Box { top: number; left: number; width: number; height: number }
@@ -22,8 +28,17 @@ function measure(target: string): Box | null {
   return { top: rect.top, left: rect.left, width: rect.width, height: rect.height }
 }
 
-export function Tour({ steps, onDone }: { steps: TourStep[]; onDone: () => void }) {
+export function Tour({ steps, onDone, hidden = false, onCelebrate }: {
+  steps: TourStep[]
+  onDone: () => void
+  /** True while a dialog is open over the room: the tour hides but keeps its place. */
+  hidden?: boolean
+  onCelebrate?: () => void
+}) {
   const [index, setIndex] = useState(0)
+  // After an advanceOnClick control is used: wait for its dialog to open, then to close, then go on
+  const [waiting, setWaiting] = useState<'none' | 'open' | 'close'>('none')
+  const paused = hidden || waiting !== 'none'
   const [box, setBox] = useState<Box | null>(null)
   const [viewport, setViewport] = useState({ width: window.innerWidth, height: window.innerHeight })
   const step = steps[index]
@@ -33,6 +48,38 @@ export function Tour({ steps, onDone }: { steps: TourStep[]; onDone: () => void 
     if (isLast) onDone()
     else setIndex((current) => current + 1)
   }, [isLast, onDone])
+
+  const stepAside = useCallback(() => {
+    if (isLast) onDone()
+    else setWaiting('open')
+  }, [isLast, onDone])
+
+  useEffect(() => {
+    if (waiting === 'open') {
+      if (hidden) {
+        setWaiting('close')
+        return
+      }
+      // If no dialog shows up after all, just carry on
+      const fallback = window.setTimeout(() => {
+        setWaiting('none')
+        setIndex((current) => Math.min(current + 1, steps.length - 1))
+      }, 1500)
+      return () => window.clearTimeout(fallback)
+    }
+    if (waiting === 'close' && !hidden) {
+      setWaiting('none')
+      setIndex((current) => Math.min(current + 1, steps.length - 1))
+    }
+  }, [waiting, hidden, steps.length])
+
+  const celebrateRef = useRef(onCelebrate)
+  useEffect(() => {
+    celebrateRef.current = onCelebrate
+  }, [onCelebrate])
+  useEffect(() => {
+    if (!paused && step.celebrate) celebrateRef.current?.()
+  }, [paused, step.celebrate, index])
 
   // Measure the target now and whenever the window resizes or the layout settles
   useLayoutEffect(() => {
@@ -49,15 +96,43 @@ export function Tour({ steps, onDone }: { steps: TourStep[]; onDone: () => void 
     }
   }, [step.target])
 
+  // On interactive steps the highlighted control (and the note) take clicks; everything else stays blocked
   useEffect(() => {
+    if (!step.interactive || paused) return
+    const block = (event: Event) => {
+      const element = event.target instanceof Element ? event.target : null
+      if (element?.closest('.tour-note')) return
+      if (element?.closest(`[data-tour="${step.target}"]`)) {
+        if (event.type === 'click' && step.advanceOnClick) stepAside()
+        return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    const events = ['pointerdown', 'mousedown', 'click'] as const
+    for (const type of events) window.addEventListener(type, block, true)
+    return () => {
+      for (const type of events) window.removeEventListener(type, block, true)
+    }
+  }, [step.interactive, step.advanceOnClick, step.target, paused, stepAside])
+
+  useEffect(() => {
+    if (paused) return
     const onKey = (event: KeyboardEvent) => {
+      // Enter or Space on the highlighted control works the control rather than moving the tour on
+      if (event.target instanceof Element && event.target.closest(`[data-tour="${step.target}"]`)) {
+        if (step.advanceOnClick && (event.key === 'Enter' || event.key === ' ')) stepAside()
+        if (event.key !== 'Escape') return
+      }
       if (event.key === 'Escape') onDone()
       if (event.key === 'Enter' || event.key === 'ArrowRight') next()
       if (event.key === 'ArrowLeft') setIndex((current) => Math.max(0, current - 1))
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [next, onDone])
+  }, [next, onDone, step.target, step.advanceOnClick, paused, stepAside])
+
+  if (paused) return null
 
   const note = (
     <>
@@ -114,7 +189,7 @@ export function Tour({ steps, onDone }: { steps: TourStep[]; onDone: () => void 
     : { left: noteLeft, top: start.y + 6, width: NOTE_WIDTH }
 
   return (
-    <div className="tour-layer" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+    <div className={`tour-layer ${step.interactive ? 'tour-layer-interactive' : ''}`} role="dialog" aria-modal="true" aria-labelledby="tour-title">
       <div
         className="tour-ring"
         style={{ top: box.top - 7, left: box.left - 7, width: box.width + 14, height: box.height + 14 }}

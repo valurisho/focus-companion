@@ -26,10 +26,11 @@ function readMaxFocusEnabled(profileId: string): boolean {
 
 function tourSteps(buddyName: string): TourStep[] {
   return [
-    { target: 'start', title: 'Start a focus session', body: `Press Start when you are ready to study. ${buddyName} will read along with you until the timer ends.` },
     { target: 'duration', title: 'Change the session length', body: 'Tap Change to pick how long each focus session lasts. You can update it any time the timer is stopped.' },
-    { target: 'lamp', title: 'Flip the lamp', body: 'Click the lamp to switch the room between day and night. It is just for the cozy vibes.' },
-    { target: 'closet', title: 'Visit the closet', body: `Finishing sessions earns accessories. Click the wardrobe to try them on ${buddyName}.` },
+    { target: 'max-focus', title: 'Try Max Focus', body: `Max Focus keeps you on track. During a focus session, if there is no keyboard or mouse activity for a few minutes, ${buddyName} checks in with a gentle reminder. Turn it on here whenever you like.` },
+    { target: 'lamp', title: 'Flip the lamp', body: 'Click the lamp to switch the room between day and night. Go ahead, give it a try! It is just for the cozy vibes.', interactive: true },
+    { target: 'closet', title: 'Visit the closet', body: `Finishing sessions earns accessories. Click the wardrobe to peek inside and try them on ${buddyName}.`, interactive: true, advanceOnClick: true },
+    { target: 'start', title: "You're all set!", body: `Press Start whenever you're ready to study. ${buddyName} will read along with you until the timer ends.`, celebrate: true },
   ]
 }
 
@@ -415,7 +416,7 @@ function BuddyPortrait({ accessory, className = '' }: { accessory?: AccessoryLik
   )
 }
 
-function BuddyScene({ look, buddyName, accessory, showBook = false, nightMode, closetOpen, onToggleNightMode, onEditName, onOpenCloset }: { look: BuddyLook; buddyName: string; accessory?: ClosetAccessory; showBook?: boolean; nightMode: boolean; closetOpen: boolean; onToggleNightMode: () => void; onEditName: () => void; onOpenCloset: () => void }) {
+function BuddyScene({ look, buddyName, accessory, showBook = false, nightMode, closetOpen, hop = 0, onToggleNightMode, onEditName, onOpenCloset }: { look: BuddyLook; buddyName: string; accessory?: ClosetAccessory; showBook?: boolean; nightMode: boolean; closetOpen: boolean; /** Change to a new non-zero number to make the buddy do a happy hop. */ hop?: number; onToggleNightMode: () => void; onEditName: () => void; onOpenCloset: () => void }) {
   // The wardrobe door swings open first, then the closet dialog appears; it closes again with the dialog
   const [doorOpening, setDoorOpening] = useState(false)
   const openTimeout = useRef<number | null>(null)
@@ -605,6 +606,7 @@ function BuddyScene({ look, buddyName, accessory, showBook = false, nightMode, c
         <text className="pillow-name" x={pillowCenterX} y="155" fontSize={pillowFontSize} textAnchor="middle" dominantBaseline="central">{pillowName}</text>
       </g>
       <g transform="translate(40 0)">
+      <g key={hop} className={hop ? 'scene-buddy-happy' : undefined}>
       <g className="scene-buddy" filter="url(#scene-hand-drawn)">
         {look === 'cat' && <path d="m270 118 7-35 27 23m28 0 27-23 7 35" />}
         {look === 'owl' && <path d="M274 119q3-25 18-22m56 0q15-3 18 22" />}
@@ -620,6 +622,7 @@ function BuddyScene({ look, buddyName, accessory, showBook = false, nightMode, c
         </>}
         {showBook && <g className="buddy-book"><path d="M296 158q12-7 24 0v31q-12-7-24 0z" /><path d="M320 158q12-7 24 0v31q-12-7-24 0z" /><path d="M320 159v31" /></g>}
         {accessory && <AccessoryDecoration accessory={accessory} />}
+      </g>
       </g>
       </g>
     </svg>
@@ -718,6 +721,8 @@ function App() {
   const [newlyEarnedAccessories, setNewlyEarnedAccessories] = useState<Array<{ id: string; name: string; slot: string }>>([])
   const [modal, setModal] = useState<ModalName>(null)
   const [tourOpen, setTourOpen] = useState(false)
+  const [buddyHop, setBuddyHop] = useState(0)
+  const buddyHopTimeout = useRef<number | null>(null)
   const [buddyName, setBuddyName] = useState('Tomo')
   const [draftBuddyName, setDraftBuddyName] = useState('Tomo')
   const [isEditingName, setIsEditingName] = useState(false)
@@ -1164,6 +1169,13 @@ function App() {
     return <OnboardingFlow onComplete={finishOnboarding} />
   }
 
+  // Tomo does a happy hop (the tour's last step uses this), then settles back
+  const celebrateBuddy = () => {
+    setBuddyHop((current) => current + 1)
+    if (buddyHopTimeout.current !== null) window.clearTimeout(buddyHopTimeout.current)
+    buddyHopTimeout.current = window.setTimeout(() => setBuddyHop(0), 1200)
+  }
+
   const finishTour = () => {
     window.localStorage.setItem(`tomo.tour-done.${profile.id}`, 'true')
     setTourOpen(false)
@@ -1268,7 +1280,7 @@ function App() {
               </div>
             </div>
             <div className="scene-frame result-scene">
-              <BuddyScene look={buddyLook} buddyName={buddyName || 'Tomo'} accessory={equippedAccessory} nightMode={nightMode} onToggleNightMode={toggleNightMode} onEditName={openNameEditor} closetOpen={modal === 'closet'} onOpenCloset={openClosetFromRoom} />
+              <BuddyScene look={buddyLook} buddyName={buddyName || 'Tomo'} accessory={equippedAccessory} nightMode={nightMode} onToggleNightMode={toggleNightMode} onEditName={openNameEditor} closetOpen={modal === 'closet'} hop={buddyHop} onOpenCloset={openClosetFromRoom} />
             </div>
             </>
           ) : isTimedSession ? (
@@ -1312,7 +1324,7 @@ function App() {
                 </p>
               </div>
               <div className="scene-frame session-scene">
-                <BuddyScene look={buddyLook} buddyName={buddyName || 'Tomo'} accessory={equippedAccessory} showBook={isRunning && !isBreak} nightMode={nightMode} onToggleNightMode={toggleNightMode} onEditName={openNameEditor} closetOpen={modal === 'closet'} onOpenCloset={openClosetFromRoom} />
+                <BuddyScene look={buddyLook} buddyName={buddyName || 'Tomo'} accessory={equippedAccessory} showBook={isRunning && !isBreak} nightMode={nightMode} onToggleNightMode={toggleNightMode} onEditName={openNameEditor} closetOpen={modal === 'closet'} hop={buddyHop} onOpenCloset={openClosetFromRoom} />
               </div>
             </>
           ) : !hasValidDuration ? (
@@ -1332,7 +1344,7 @@ function App() {
                 <p>Set a focus duration to begin.</p>
               </div>
               <div className="scene-frame">
-                <BuddyScene look={buddyLook} buddyName={buddyName || 'Tomo'} accessory={equippedAccessory} nightMode={nightMode} onToggleNightMode={toggleNightMode} onEditName={openNameEditor} closetOpen={modal === 'closet'} onOpenCloset={openClosetFromRoom} />
+                <BuddyScene look={buddyLook} buddyName={buddyName || 'Tomo'} accessory={equippedAccessory} nightMode={nightMode} onToggleNightMode={toggleNightMode} onEditName={openNameEditor} closetOpen={modal === 'closet'} hop={buddyHop} onOpenCloset={openClosetFromRoom} />
               </div>
             </>
           ) : (
@@ -1354,7 +1366,7 @@ function App() {
                 {!equippedAccessory && <p>Finish a focus session to earn your first accessory</p>}
               </div>
               <div className="scene-frame">
-                <BuddyScene look={buddyLook} buddyName={buddyName || 'Tomo'} accessory={equippedAccessory} nightMode={nightMode} onToggleNightMode={toggleNightMode} onEditName={openNameEditor} closetOpen={modal === 'closet'} onOpenCloset={openClosetFromRoom} />
+                <BuddyScene look={buddyLook} buddyName={buddyName || 'Tomo'} accessory={equippedAccessory} nightMode={nightMode} onToggleNightMode={toggleNightMode} onEditName={openNameEditor} closetOpen={modal === 'closet'} hop={buddyHop} onOpenCloset={openClosetFromRoom} />
               </div>
             </>
           )}
@@ -1363,7 +1375,7 @@ function App() {
         {!isRunning && (
           <footer className="bottom-bar">
             {!isTimedSession && (
-              <div className="max-focus">
+              <div className="max-focus" data-tour="max-focus">
                 <button
                   className={`switch ${maxFocusEnabled ? 'is-on' : ''}`}
                   type="button"
@@ -1745,7 +1757,7 @@ function App() {
         </div>
       )}
 
-      {tourOpen && !modal && <Tour steps={tourSteps(buddyName || 'Tomo')} onDone={finishTour} />}
+      {tourOpen && <Tour steps={tourSteps(buddyName || 'Tomo')} onDone={finishTour} hidden={Boolean(modal)} onCelebrate={celebrateBuddy} />}
 
       {maxFocusConsentOpen && (
         <div

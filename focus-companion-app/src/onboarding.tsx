@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "./utils/supabase";
 import welcomeMark from "../assets/welcome-mark.svg";
@@ -16,9 +16,11 @@ export interface UserProfile {
   session_minutes: number;
 }
 
-type Page = "loading" | "welcome" | "buddy" | "auth" | "settings";
+type Page = "loading" | "welcome" | "buddy" | "auth";
 type AuthMode = "sign-up" | "sign-in";
 
+/** Every new account starts with 20-minute sessions; they change it from the timer screen. */
+const DEFAULT_SESSION_MINUTES = 20;
 const profileSelect = "id, username, buddy_name, buddy_look, session_minutes";
 /** There is one buddy (the plain "blob" drawing). The look picker is gone, and older cat/owl accounts show this buddy too. */
 export const DEFAULT_BUDDY_LOOK: BuddyLook = "blob";
@@ -86,7 +88,7 @@ async function getOrCreateProfile(user: User): Promise<UserProfile> {
       id: user.id,
       buddy_name: requestedName.slice(0, BUDDY_NAME_MAX_LENGTH) || "Tomo",
       buddy_look: DEFAULT_BUDDY_LOOK,
-      session_minutes: 20,
+      session_minutes: DEFAULT_SESSION_MINUTES,
     })
     .select(profileSelect)
     .single();
@@ -95,107 +97,44 @@ async function getOrCreateProfile(user: User): Promise<UserProfile> {
   return created as UserProfile;
 }
 
-const sessionHourOptions = [0, 1, 2, 3, 4];
-const sessionMinuteOptions = Array.from({ length: 12 }, (_, i) => i * 5);
-const wheelRowHeight = 48;
-
-function WheelColumn({
-  label,
-  unit,
-  values,
-  value,
-  onChange,
-}: {
-  label: string;
-  unit: string;
-  values: number[];
-  value: number;
-  onChange: (value: number) => void;
-}) {
-  const wheelRef = useRef<HTMLDivElement>(null);
-  const settleTimeout = useRef<number | null>(null);
-
-  useEffect(() => {
-    const wheel = wheelRef.current;
-    if (!wheel) return;
-    wheel.scrollTop = values.indexOf(value) * wheelRowHeight;
-  }, []);
-
-  useEffect(
-    () => () => {
-      if (settleTimeout.current !== null)
-        window.clearTimeout(settleTimeout.current);
-    },
-    [],
-  );
-
-  const selectValue = (index: number) => {
-    const safeIndex = Math.max(0, Math.min(values.length - 1, index));
-    onChange(values[safeIndex]);
-    wheelRef.current?.scrollTo({
-      top: safeIndex * wheelRowHeight,
-      behavior: "smooth",
-    });
-  };
-
-  const settleScroll = () => {
-    if (settleTimeout.current !== null)
-      window.clearTimeout(settleTimeout.current);
-    settleTimeout.current = window.setTimeout(() => {
-      const wheel = wheelRef.current;
-      if (!wheel) return;
-      const index = Math.max(
-        0,
-        Math.min(
-          values.length - 1,
-          Math.round(wheel.scrollTop / wheelRowHeight),
-        ),
-      );
-      onChange(values[index]);
-    }, 90);
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-    event.preventDefault();
-    selectValue(
-      values.indexOf(value) + (event.key === "ArrowDown" ? 1 : -1),
-    );
-  };
-
-  return (
-    <div
-      className={`wheel-column ${unit === "hr" ? "hours-column" : "minutes-column"}`}
-    >
-      <div
-        ref={wheelRef}
-        className="wheel-viewport"
-        role="listbox"
-        aria-label={label}
-        tabIndex={0}
-        onScroll={settleScroll}
-        onKeyDown={handleKeyDown}
-      >
-        {values.map((option, index) => (
-          <button
-            className={`wheel-option ${option === value ? "selected" : ""}`}
-            key={option}
-            type="button"
-            role="option"
-            aria-selected={option === value}
-            tabIndex={-1}
-            onClick={() => selectValue(index)}
-          >
-            {String(option).padStart(2, "0")}
-          </button>
-        ))}
-      </div>
-      <span className="wheel-unit" aria-hidden="true">
-        {unit}
-      </span>
-    </div>
-  );
+/** A starting username from the email, e.g. "lisa.m+2@gmail.com" becomes "lisa_m". Fits the 3–20 letters, numbers and underscores rule. */
+function usernameFromEmail(email: string) {
+  const local = email.split("@")[0].split("+")[0].toLowerCase();
+  const cleaned = local.replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 20);
+  return cleaned.length >= 3 ? cleaned : "tomo_pal";
 }
+
+/**
+ * Finishes a new account's profile without asking for a username: it is made from the email,
+ * with a few random digits added if someone already has it.
+ */
+async function completeProfile(user: User, buddyName: string): Promise<UserProfile> {
+  const base = usernameFromEmail(user.email ?? "");
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const username = attempt === 0
+      ? base
+      : `${base.slice(0, 15)}_${Math.floor(1000 + Math.random() * 9000)}`;
+    const { data, error } = await supabase
+      .from("profiles")
+      .update({
+        username,
+        buddy_name: buddyName.trim().slice(0, BUDDY_NAME_MAX_LENGTH) || "Tomo",
+        buddy_look: DEFAULT_BUDDY_LOOK,
+        session_minutes: DEFAULT_SESSION_MINUTES,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", user.id)
+      .select(profileSelect)
+      .single();
+    // 23505: username taken, so try again with digits on the end
+    if (error && "code" in error && error.code === "23505") continue;
+    if (error) throw error;
+    if (!data) throw new Error("Your profile could not be saved. Please try again.");
+    return data as UserProfile;
+  }
+  throw new Error("Your profile could not be saved. Please try again.");
+}
+
 
 function formatDuration(minutes: number) {
   if (minutes >= 60) {
@@ -242,11 +181,10 @@ export function BuddyAvatar({
 
 function StepMarker({ step }: { step: number }) {
   return (
-    <div className="onboarding-progress" aria-label={`Step ${step} of 3`}>
+    <div className="onboarding-progress" aria-label={`Step ${step} of 2`}>
       <span className={step >= 1 ? "active" : ""} />
       <span className={step >= 2 ? "active" : ""} />
-      <span className={step >= 3 ? "active" : ""} />
-      <span className="onboarding-step-label">Step {step} of 3</span>
+      <span className="onboarding-step-label">Step {step} of 2</span>
     </div>
   );
 }
@@ -263,12 +201,6 @@ export function OnboardingFlow({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [buddyName, setBuddyName] = useState("Tomo");
   const buddyLook = DEFAULT_BUDDY_LOOK;
-  const [username, setUsername] = useState("");
-  const [sessionMinutes, setSessionMinutes] = useState(20);
-  const [draftSessionHours, setDraftSessionHours] = useState(0);
-  const [draftSessionMins, setDraftSessionMins] = useState(20);
-  const [userId, setUserId] = useState<string | null>(null);
-  const [accountEmail, setAccountEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
@@ -278,8 +210,6 @@ export function OnboardingFlow({
 
   const acceptUser = useCallback(
     async (user: User, fromRestore = false) => {
-      setUserId(user.id);
-      setAccountEmail(user.email ?? "");
       const profile = await getOrCreateProfile(user);
       const metadata = user.user_metadata ?? {};
       const metadataBuddyName =
@@ -290,10 +220,6 @@ export function OnboardingFlow({
           : profile.buddy_name;
       // Restore saved buddy details before the setup form can write them back.
       setBuddyName(restoredBuddyName?.trim() || "Tomo");
-      setUsername(profile.username ?? "");
-      setSessionMinutes(profile.session_minutes);
-      setDraftSessionHours(Math.floor(profile.session_minutes / 60));
-      setDraftSessionMins(profile.session_minutes % 60);
       if (profile.username) {
         onComplete(profile, user.email ?? "");
       } else if (fromRestore) {
@@ -303,7 +229,9 @@ export function OnboardingFlow({
         await supabase.auth.signOut();
         setPage("welcome");
       } else {
-        setPage("settings");
+        // New account: finish the profile behind the scenes and go straight to the room (and the tour)
+        const completed = await completeProfile(user, restoredBuddyName?.trim() || "Tomo");
+        onComplete(completed, user.email ?? "", true);
       }
     },
     [onComplete],
@@ -334,7 +262,7 @@ export function OnboardingFlow({
     };
   }, [acceptUser]);
 
-  const prepareSettings = async (user: User) => {
+  const finishSignIn = async (user: User) => {
     await acceptUser(user);
     setStatusMessage("");
   };
@@ -372,7 +300,7 @@ export function OnboardingFlow({
         setPassword("");
         setConfirmPassword("");
         if (data.session && data.user) {
-          await prepareSettings(data.user);
+          await finishSignIn(data.user);
         } else {
           setAuthMode("sign-in");
           setStatusMessage(
@@ -387,59 +315,8 @@ export function OnboardingFlow({
         if (error) throw error;
         if (!data.user)
           throw new Error("Sign-in succeeded but no account was returned.");
-        await prepareSettings(data.user);
+        await finishSignIn(data.user);
       }
-    } catch (error) {
-      setErrorMessage(friendlyError(error));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setErrorMessage("");
-    setStatusMessage("");
-    const normalizedUsername = username.trim().toLowerCase();
-    const trimmedBuddyName = buddyName.trim().slice(0, BUDDY_NAME_MAX_LENGTH);
-
-    if (!userId) {
-      setErrorMessage("Please log in again to finish setting up your profile.");
-      navigatePage("auth");
-      setAuthMode("sign-in");
-      return;
-    }
-    if (!/^[a-z0-9_]{3,20}$/.test(normalizedUsername)) {
-      setErrorMessage(
-        "Username must be 3–20 characters: letters, numbers, or underscores.",
-      );
-      return;
-    }
-    if (sessionMinutes < 5) {
-      setErrorMessage("Session length must be at least 5 minutes.");
-      return;
-    }
-    setIsSubmitting(true);
-    try {
-      const { data: savedProfile, error } = await supabase
-        .from("profiles")
-        .update({
-          username: normalizedUsername,
-          buddy_name: trimmedBuddyName,
-          buddy_look: buddyLook,
-          session_minutes: sessionMinutes,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", userId)
-        .select(profileSelect)
-        .single();
-      if (error) throw error;
-      if (!savedProfile) {
-        throw new Error("Your profile could not be saved. Please try again.");
-      }
-
-      // Finishing profile setup means this account was just created
-      onComplete(savedProfile as UserProfile, accountEmail, true);
     } catch (error) {
       setErrorMessage(friendlyError(error));
     } finally {
@@ -584,11 +461,11 @@ export function OnboardingFlow({
                   </h1>
                 </div>
               </div>
-              <p className="onboarding-copy">
-                {authMode === "sign-up"
-                  ? "Save your buddy and settings across devices."
-                  : "Welcome back. Your study space is ready."}
-              </p>
+              {authMode === "sign-in" && (
+                <p className="onboarding-copy">
+                  Welcome back. Your study space is ready.
+                </p>
+              )}
 
               <form className="onboarding-form" onSubmit={submitAuthentication}>
                   <label className="onboarding-label" htmlFor="account-email">
@@ -689,8 +566,18 @@ export function OnboardingFlow({
                           )}
                         </button>
                       </div>
-                      {confirmPasswordTouched && confirmPassword.length > 0 && password !== confirmPassword && (
-                        <p className="field-hint field-hint-error" role="alert">Passwords do not match.</p>
+                      {/* Checks as they type, like the length rule above; it only says "don't match" once they leave the field */}
+                      {confirmPassword.length > 0 && (
+                        <ul className="pw-requirements" aria-label="Password match" aria-live="polite">
+                          <li className={`pw-requirement ${password === confirmPassword ? "met" : "unmet"}`}>
+                            <span aria-hidden="true">{password === confirmPassword ? "✓" : "○"}</span>
+                            {password === confirmPassword
+                              ? "Passwords match"
+                              : confirmPasswordTouched
+                                ? "Passwords don't match yet"
+                                : "Passwords match"}
+                          </li>
+                        </ul>
                       )}
                     </>
                   )}
@@ -745,101 +632,6 @@ export function OnboardingFlow({
                   Back
                 </button>
               </div>
-            </section>
-          )}
-
-          {page === "settings" && (
-            <section className="onboarding-card settings-card">
-              <StepMarker step={3} />
-              <h1>Make it yours</h1>
-              <p className="onboarding-copy">
-                Your choices are saved to your account.
-              </p>
-
-              <form className="onboarding-form" onSubmit={saveProfile}>
-                <div className="onboarding-settings-group">
-                  <p className="settings-group-title">Study timer</p>
-                  <label className="onboarding-label">Session length</label>
-                  <div className="time-wheel">
-                    <WheelColumn
-                      label="Hours"
-                      unit="hr"
-                      values={sessionHourOptions}
-                      value={draftSessionHours}
-                      onChange={(h) => {
-                        setDraftSessionHours(h);
-                        setSessionMinutes(h * 60 + draftSessionMins);
-                      }}
-                    />
-                    <WheelColumn
-                      label="Minutes"
-                      unit="min"
-                      values={sessionMinuteOptions}
-                      value={draftSessionMins}
-                      onChange={(m) => {
-                        setDraftSessionMins(m);
-                        setSessionMinutes(draftSessionHours * 60 + m);
-                      }}
-                    />
-                  </div>
-                  {sessionMinutes < 5 && (
-                    <p className="form-message error" role="alert">
-                      Session must be at least 5 minutes.
-                    </p>
-                  )}
-                </div>
-
-                <div className="onboarding-settings-group">
-                  <p className="settings-group-title">Account and buddy</p>
-                  <p className="account-email-note">{accountEmail}</p>
-                  <label
-                    className="onboarding-label"
-                    htmlFor="account-username"
-                  >
-                    Username
-                  </label>
-                  <input
-                    id="account-username"
-                    className="onboarding-input"
-                    value={username}
-                    onChange={(event) => setUsername(event.target.value)}
-                    minLength={3}
-                    maxLength={20}
-                    pattern="[A-Za-z0-9_]{3,20}"
-                    required
-                    autoComplete="username"
-                    placeholder="e.g. adeline_studies"
-                  />
-                  <p className="field-hint">
-                    Letters, numbers, and underscores; 3–20 characters.
-                  </p>
-                </div>
-
-                {errorMessage && (
-                  <p className="form-message error" role="alert">
-                    {errorMessage}
-                  </p>
-                )}
-                <div className="onboarding-actions">
-                  <button
-                    className="onboarding-secondary"
-                    type="button"
-                    onClick={() => {
-                      setErrorMessage("");
-                      navigatePage("buddy");
-                    }}
-                  >
-                    Back
-                  </button>
-                  <button
-                    className="onboarding-primary compact"
-                    type="submit"
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? "Saving…" : "Save & start studying"}
-                  </button>
-                </div>
-              </form>
             </section>
           )}
         </div>

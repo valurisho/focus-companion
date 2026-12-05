@@ -432,6 +432,21 @@ button:focus-visible {
   letter-spacing: .030em;
 }
 
+/* The session length is a button that opens the length picker */
+button.timer-duration {
+  display: block;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: opacity .15s ease;
+}
+
+button.timer-duration:hover {
+  opacity: .75;
+}
+
 .session-detail {
   margin: 3px 0 17px;
   color: var(--muted);
@@ -1666,7 +1681,8 @@ body.desktop-pet-window {
 .onboarding-shell:not(.welcome-shell) .onboarding-label span,
 .onboarding-shell:not(.welcome-shell) .field-hint,
 .onboarding-shell:not(.welcome-shell) .account-email-note { color: var(--parcel); }
-.onboarding-shell:not(.welcome-shell) .form-message.error { color: var(--palette-wine); }
+/* Setup errors are a calm chambray note rather than red */
+.onboarding-shell .form-message.error { background: var(--chambray); color: var(--black-fig); }
 .onboarding-shell:not(.welcome-shell) .profile-message { color: var(--palette-sand); }
 .onboarding-step-label { margin-left: 4px; font-size: 10px; }
 .onboarding-label { display: block; margin: 12px 0 5px; color: var(--fig); font-size: 11px; font-weight: 750; }
@@ -1789,7 +1805,11 @@ body.desktop-pet-window {
 .accessory-tile { display: flex; min-width: 0; min-height: 112px; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 12px 8px; border: 1.5px solid var(--line-strong); border-radius: var(--hand-radius-sm); background: var(--cream); color: var(--ink); text-align: center; }
 .accessory-tile.earned { cursor: pointer; }
 .accessory-tile.earned:hover { border-color: var(--line-strong); background: var(--cream); }
-.accessory-tile.equipped { border: 1.5px solid var(--oxblood); }
+/* The item being worn stands out in chartreuse, with a "Wearing" pill */
+.accessory-tile.equipped,
+.accessory-tile.equipped:hover { border: 2px solid var(--chartreuse); background: var(--chartreuse-soft); }
+.accessory-tile.equipped .accessory-tile-art { background: var(--cream); }
+.accessory-tile.equipped .accessory-tile-status { padding: 2px 8px; border-radius: 999px; background: var(--capers); color: var(--cream); font-weight: 700; }
 .accessory-tile.locked { border-style: dashed; background: var(--parcel); color: var(--muted); cursor: not-allowed; }
 .accessory-tile-art { position: relative; display: grid; width: 64px; height: 64px; place-items: center; border-radius: 12px; background: var(--wall); }
 .accessory-tile-portrait { width: 56px; height: 58px; }
@@ -1824,7 +1844,7 @@ body.desktop-pet-window {
 .try-on-equip-button { width: min(100%, 440px); min-height: 50px; align-self: center; margin-top: 8px; padding: 0 22px; border: 0; border-radius: var(--hand-radius); background: var(--oxblood); color: var(--cream); font-size: 14px; font-weight: 800; cursor: pointer; }
 .try-on-equip-button:hover:not(:disabled) { background: #6e2a2f; color: var(--cream); }
 .try-on-equip-button:disabled { opacity: .65; cursor: wait; }
-.try-on-done { margin-top: 12px; padding: 4px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.try-on-done { margin-top: 12px; padding: 4px 8px; border: 0; background: none; color: var(--muted); font-size: 15px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .try-on-done:hover { color: var(--fig); }
 
 @media (max-width: 390px) {
@@ -2301,15 +2321,20 @@ body.desktop-pet-window {
 /* Profile dialog: opened from the Profile button in the footer */
 .profile-button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .profile-button svg { flex: 0 0 auto; }
-.profile-card { margin-top: 14px; }
+.profile-card { margin-top: 14px; border-color: var(--chartreuse); background: var(--chartreuse-soft); }
+/* The buddy just sits in the card, no dotted frame */
+.profile-card .closet-buddy-avatar { width: 76px; height: 76px; border: 0; background: none; }
+.profile-card .closet-avatar { width: 72px; height: 74px; }
 .profile-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-.profile-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1.5px solid var(--line-strong); border-radius: var(--hand-radius); background: rgb(255 255 255 / 22%); }
+.profile-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1.5px solid var(--chambray); border-radius: var(--hand-radius); background: rgb(169 192 203 / 40%); }
 .profile-stat strong { font-size: 28px; font-weight: 800; line-height: 1.1; }
-.profile-stat span { color: var(--muted); font-size: 13px; }
+.profile-stat span { color: var(--fig-soft); font-size: 13px; }
+/* Accessories earned: a warm wood wash, pairing with the chambray sessions card */
+.profile-stat-accessories { border-color: var(--wood); background: rgb(185 138 94 / 28%); }
 
 /* Profile: bigger name, email and row labels; the row links stay small so they read as links */
 .profile-card .closet-buddy-copy strong { font-size: 17px; }
-.profile-card .closet-buddy-copy span { font-size: 13px; }
+.profile-card .closet-buddy-copy span { color: var(--fig-soft); font-size: 13px; }
 .profile-row .settings-row-title { font-size: 15px; }
 .profile-link { font-size: 13px; font-weight: 650; }
 .profile-actions { display: flex; justify-content: flex-end; margin-top: 14px; }

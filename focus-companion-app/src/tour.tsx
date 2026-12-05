@@ -20,12 +20,17 @@ const NOTE_WIDTH = 250
 const GAP = 64 // space between the note and the control the arrow points at
 const EDGE = 16
 
+// Several elements can share a data-tour value; the ring goes around all of them
 function measure(target: string): Box | null {
-  const element = document.querySelector(`[data-tour="${target}"]`)
-  if (!element) return null
-  const rect = element.getBoundingClientRect()
-  if (rect.width === 0 && rect.height === 0) return null
-  return { top: rect.top, left: rect.left, width: rect.width, height: rect.height }
+  const rects = Array.from(document.querySelectorAll(`[data-tour="${target}"]`))
+    .map((element) => element.getBoundingClientRect())
+    .filter((rect) => rect.width > 0 || rect.height > 0)
+  if (rects.length === 0) return null
+  const top = Math.min(...rects.map((rect) => rect.top))
+  const left = Math.min(...rects.map((rect) => rect.left))
+  const right = Math.max(...rects.map((rect) => rect.right))
+  const bottom = Math.max(...rects.map((rect) => rect.bottom))
+  return { top, left, width: right - left, height: bottom - top }
 }
 
 export function Tour({ steps, onDone, hidden = false, onCelebrate }: {

@@ -26,7 +26,7 @@ function readMaxFocusEnabled(profileId: string): boolean {
 
 function tourSteps(buddyName: string): TourStep[] {
   return [
-    { target: 'duration', title: 'Change the session length', body: 'Tap Change to pick how long each focus session lasts. You can update it any time the timer is stopped.' },
+    { target: 'duration', title: 'Change the session length', body: 'Tap the time or Change to pick how long each focus session lasts. You can update it any time the timer is stopped.' },
     { target: 'max-focus', title: 'Try Max Focus', body: `Max Focus keeps you on track. During a focus session, if there is no keyboard or mouse activity for a few minutes, ${buddyName} checks in with a gentle reminder. Turn it on here whenever you like.` },
     { target: 'lamp', title: 'Flip the lamp', body: 'Click the lamp to switch the room between day and night. Go ahead, give it a try! It is just for the cozy vibes.', interactive: true },
     { target: 'closet', title: 'Visit the closet', body: `Finishing sessions earns accessories. Click the wardrobe to peek inside and try them on ${buddyName}.`, interactive: true, advanceOnClick: true },
@@ -639,7 +639,7 @@ function AccessoryDecoration({ accessory }: { accessory: AccessoryLike }) {
         return <image href={topHatArtwork} x="268" y="4" width="104" height="98" preserveAspectRatio="xMidYMid meet" />
       }
       if (accessory.id === 'starlight_wizard_hat') {
-        return <image href={starlightWizardHatArtwork} x="290" y="-4" width="60" height="100" preserveAspectRatio="xMidYMid meet" />
+        return <image href={starlightWizardHatArtwork} x="290" y="6" width="60" height="100" preserveAspectRatio="xMidYMid meet" />
       }
       // Saved as 'cloud_hat' in the database (its original name); shown as the Crown
       if (accessory.id === 'cloud_hat') {
@@ -1349,9 +1349,16 @@ function App() {
             </>
           ) : (
             <>
-              <div className="timer timer-duration" aria-label={`${formatDuration(timer.durationMinutes)} session`}>
+              {/* Clicking the session length opens the picker too, same as Change */}
+              <button
+                type="button"
+                className="timer timer-duration"
+                data-tour="duration"
+                aria-label={`${formatDuration(timer.durationMinutes)} session. Change session length`}
+                onClick={() => openDurationPicker()}
+              >
                 {formatDuration(timer.durationMinutes)}
-              </div>
+              </button>
               <p className="session-detail">
                 Session length
                 <span aria-hidden="true"> · </span>
@@ -1582,7 +1589,7 @@ function App() {
                     <strong>{completedSessionCount}</strong>
                     <span>{completedSessionCount === 1 ? 'focus session' : 'focus sessions'}</span>
                   </div>
-                  <div className="profile-stat">
+                  <div className="profile-stat profile-stat-accessories">
                     <strong>{earnedAccessories.length}{closetAccessories.length > 0 ? ` / ${closetAccessories.length}` : ''}</strong>
                     <span>accessories earned</span>
                   </div>
@@ -1606,11 +1613,6 @@ function App() {
                 <div className="closet-heading">
                   <div className="closet-heading-title">
                     <h2 id="modal-title">{closetPage === 'try-on' ? 'Try on' : 'Closet'}</h2>
-                    {closetPage === 'try-on' && (
-                      <button className="closet-back-button" onClick={() => setClosetPage('grid')}>
-                        ‹ Closet
-                      </button>
-                    )}
                   </div>
                   <span className="closet-count">
                     {closetPage === 'try-on' && earnedAccessories.length > 0
@@ -1618,18 +1620,6 @@ function App() {
                       : `${earnedAccessories.length} earned`}
                   </span>
                 </div>
-
-                {closetPage === 'grid' && (
-                  <div className="closet-buddy-card">
-                    <div className="closet-buddy-avatar">
-                      <BuddyPortrait accessory={equippedAccessory} className="closet-avatar" />
-                    </div>
-                    <div className="closet-buddy-copy">
-                      <strong>{buddyName}</strong>
-                      <span>Wearing: {equippedAccessory?.name ?? 'nothing yet'}</span>
-                    </div>
-                  </div>
-                )}
 
                 {closetLoading && <p className="closet-feedback">Loading your closet…</p>}
                 {closetError && (
@@ -1745,7 +1735,8 @@ function App() {
                       >
                         {isEquippingAccessory ? 'Saving…' : equippedAccessory?.id === selectedTryOnAccessory.id ? '✓ Equipped — Remove' : `Equip on ${buddyName || 'Tomo'}`}
                       </button>
-                      <button className="try-on-done" onClick={() => setModal(null)}>Done</button>
+                      {/* Back goes to the closet grid; the × closes the closet */}
+                      <button className="try-on-done" onClick={() => setClosetPage('grid')}>Back</button>
                     </div>
                   ) : (
                     <div className="closet-empty-state"><h3>Nothing to try on yet</h3><p>Complete a focus session to earn your first accessory.</p></div>
